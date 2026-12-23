@@ -206,6 +206,13 @@ body {
   box-shadow: 0 3px 8px #0008;
 }
 
+.tx-center-top-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
 .tx-session-pill {
   background: #140d08;
   border: 1px solid #d4a64c88;
@@ -215,6 +222,25 @@ body {
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 1.5px;
+}
+
+.tx-timer-pill {
+  min-width: 56px;
+  text-align: center;
+  background: #120908;
+  border: 1px solid #e8bd67aa;
+  color: #fff2cc;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 1px;
+}
+
+.tx-timer-pill.urgent {
+  color: #ff6961;
+  border-color: #ff6961;
+  box-shadow: 0 0 12px #ff696166;
 }
 
 .tx-status-badge {
@@ -512,6 +538,17 @@ body {
   padding: 5px 12px;
   border-radius: 999px;
   box-shadow: 0 4px 12px #0008;
+}
+
+.bowl-wait-tag {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #ffe5a5;
+  background: #00000077;
+  border: 1px solid #e8bd6755;
+  padding: 4px 10px;
+  border-radius: 999px;
 }
 
 @keyframes bowl-shake {

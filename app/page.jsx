@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
@@ -24,6 +24,9 @@ const CHIPS = [
   { value: 10000, label: '10K' },
   { value: 50000, label: '50K' },
 ];
+
+const BETTING_SECONDS = 30;
+const REVEAL_PAUSE_SECONDS = 5;
 
 function Die({ value, shaking, revealed, posClass }) {
   const pips = PIP_POSITIONS[value] || PIP_POSITIONS[1];
@@ -55,21 +58,37 @@ export default function Home() {
   const [balance, setBalance] = useState(10000);
   const [bet, setBet] = useState(500);
   const [side, setSide] = useState('TAI');
+  const [confirmedBet, setConfirmedBet] = useState(null); // { side, amount }
   const [dice, setDice] = useState([6, 5, 5]);
   const [round, setRound] = useState(null);
   const [historyList, setHistoryList] = useState([]);
   const [pendingRound, setPendingRound] = useState(null);
   const [pendingBalance, setPendingBalance] = useState(null);
-  const [pendingBet, setPendingBet] = useState(0);
-  const [pendingSide, setPendingSide] = useState('TAI');
-  // phase: 'idle' | 'shaking' | 'ready' | 'revealed'
+  // phase: 'idle' | 'shaking' | 'betting' | 'resolving' | 'ready' | 'revealed'
   const [phase, setPhase] = useState('idle');
+  const [countdown, setCountdown] = useState(BETTING_SECONDS);
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [showRules, setShowRules] = useState(false);
-  const [message, setMessage] = useState('Chọn cửa TÀI hoặc XỈU, chọn mức cược rồi bấm ĐẶT CƯỢC');
-  const timerRef = useRef(null);
+  const [message, setMessage] = useState('Đang chuẩn bị bàn chơi...');
+
   const dragStartRef = useRef(null);
+  const confirmedBetRef = useRef(null);
+
+  useEffect(() => {
+    confirmedBetRef.current = confirmedBet;
+  }, [confirmedBet]);
+
+  const startNewRound = useCallback(() => {
+    setConfirmedBet(null);
+    confirmedBetRef.current = null;
+    setPendingRound(null);
+    setPendingBalance(null);
+    setDragOffset({ x: 0, y: 0 });
+    setIsDragging(false);
+    setPhase('shaking');
+    setMessage('Đang tự động xóc xúc xắc cho phiên mới...');
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -87,6 +106,8 @@ export default function Home() {
           setAccountStatus(data.user.status);
           if (data.user.status === 'LOCKED') {
             setMessage('Tài khoản đang bị khóa bởi Admin.');
+          } else {
+            startNewRound();
           }
         } else {
           setCurrentUser(null);
@@ -100,13 +121,87 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [router, startNewRound]);
 
+  // Phase 1: Auto shake for 1.25s -> enter 30s betting countdown
   useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
+    if (phase !== 'shaking') return;
+    const t = setTimeout(() => {
+      setCountdown(BETTING_SECONDS);
+      setPhase('betting');
+      setMessage('Đã xóc xong! Bạn có 30 giây để chọn cửa & đặt cược trước khi mở nặn.');
+    }, 1250);
+    return () => clearTimeout(t);
+  }, [phase]);
+
+  // Phase 2: 30s betting countdown -> roll result on server -> unlock lid for dragging
+  useEffect(() => {
+    if (phase !== 'betting') return;
+    if (countdown <= 0) {
+      setPhase('resolving');
+      const activeBet = confirmedBetRef.current;
+
+      fetch('/api/game/roll', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'RANDOM',
+          betSide: activeBet?.side || null,
+          betAmount: activeBet?.amount || 0,
+        }),
+      })
+        .then(async (res) => {
+          const rawText = await res.text();
+          let data;
+          try {
+            data = JSON.parse(rawText);
+          } catch {
+            throw new Error(`Server trả về lỗi HTML (${res.status}).`);
+          }
+          if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Không thể lấy kết quả phiên.');
+          }
+          return data;
+        })
+        .then((data) => {
+          setDice(data.round.dice);
+          setPendingRound(data.round);
+          setPendingBalance(typeof data.balance === 'number' ? data.balance : null);
+          setDragOffset({ x: 0, y: 0 });
+          setIsDragging(false);
+          setPhase('ready');
+          setMessage('Hết 30 giây! Giữ và kéo nắp che ra để nặn kết quả.');
+        })
+        .catch((err) => {
+          if (activeBet?.amount) {
+            setBalance((v) => v + activeBet.amount);
+          }
+          setConfirmedBet(null);
+          setMessage(err.message);
+          setPhase('betting');
+          setCountdown(BETTING_SECONDS);
+        });
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setCountdown((c) => c - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [phase, countdown]);
+
+  // Phase 4: After reveal, wait 5s then auto start next round
+  useEffect(() => {
+    if (phase !== 'revealed') return;
+    if (countdown <= 0) {
+      startNewRound();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setCountdown((c) => c - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [phase, countdown, startNewRound]);
 
   async function handleLogout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -117,10 +212,10 @@ export default function Home() {
     router.push('/login');
   }
 
-  const isLocked = phase === 'shaking' || phase === 'ready';
+  const canEditBet = phase === 'betting' && !confirmedBet && accountStatus !== 'LOCKED';
 
   function addChip(amount) {
-    if (isLocked) return;
+    if (!canEditBet) return;
     setBet((prev) => {
       const next = (prev || 0) + amount;
       return balance > 0 ? Math.min(balance, next) : next;
@@ -128,23 +223,29 @@ export default function Home() {
   }
 
   function handleAllIn() {
-    if (isLocked || balance < 100) return;
+    if (!canEditBet || balance < 100) return;
     setBet(balance);
-    setMessage(`Đã chọn ALL-IN toàn bộ ${money(balance)} điểm!`);
+    setMessage(`Đã chọn ALL-IN ${money(balance)} điểm. Bấm ĐẶT CƯỢC để chốt!`);
   }
 
   function handleCancelBet() {
-    if (isLocked) return;
-    setBet(0);
-    setMessage('Đã hủy mức cược. Hãy chọn chip hoặc bấm ALL-IN.');
+    if (phase !== 'betting') return;
+    if (confirmedBet) {
+      setBalance((v) => v + confirmedBet.amount);
+      setConfirmedBet(null);
+      setMessage('Đã hủy cược phiên này và hoàn lại điểm.');
+    } else {
+      setBet(0);
+      setMessage('Đã xóa mức cược.');
+    }
   }
 
-  async function play() {
+  function handlePlaceBet() {
     if (!currentUser) {
       router.push('/login');
       return;
     }
-    if (isLocked || accountStatus === 'LOCKED') return;
+    if (phase !== 'betting' || confirmedBet || accountStatus === 'LOCKED') return;
     if (bet < 100) {
       setMessage('Mức cược tối thiểu là 100 điểm.');
       return;
@@ -153,83 +254,41 @@ export default function Home() {
       setMessage('Số điểm cược vượt quá số dư hiện có.');
       return;
     }
-
-    const currentBet = bet;
-    const currentSide = side;
-
-    setPhase('shaking');
-    setPendingRound(null);
-    setPendingBalance(null);
-    setPendingBet(currentBet);
-    setPendingSide(currentSide);
-    setMessage('Đang xóc đĩa... Chờ nắp đậy xong để nặn!');
-    setBalance((v) => v - currentBet);
-
-    const minShake = new Promise((resolve) => {
-      timerRef.current = setTimeout(resolve, 1250);
-    });
-
-    try {
-      const [response] = await Promise.all([
-        fetch('/api/game/roll', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            mode: 'RANDOM',
-            betSide: currentSide,
-            betAmount: currentBet,
-          }),
-        }),
-        minShake,
-      ]);
-
-      const rawText = await response.text();
-      let data;
-      try {
-        data = JSON.parse(rawText);
-      } catch {
-        throw new Error(`Server trả về lỗi HTML (${response.status}).`);
-      }
-      if (!response.ok || !data.success) {
-        throw new Error(data.message || 'Có lỗi xảy ra');
-      }
-
-      const r = data.round;
-      setDice(r.dice);
-      setPendingRound(r);
-      setPendingBalance(typeof data.balance === 'number' ? data.balance : null);
-      setDragOffset({ x: 0, y: 0 });
-      setIsDragging(false);
-      setPhase('ready');
-      setMessage('Đã xóc xong! Giữ và kéo nắp che từ từ ra để nặn.');
-    } catch (e) {
-      setBalance((v) => v + currentBet);
-      setPhase('idle');
-      setMessage(e.message);
-    }
+    setBalance((v) => v - bet);
+    setConfirmedBet({ side, amount: bet });
+    setMessage(
+      `Đã đặt ${money(bet)} điểm vào cửa ${side === 'TAI' ? 'TÀI' : 'XỈU'}. Chờ hết giờ để nặn!`
+    );
   }
 
   function openBowl() {
     if (phase !== 'ready' || !pendingRound) return;
 
     const r = pendingRound;
+    const activeBet = confirmedBetRef.current;
+
     setIsDragging(false);
     setDragOffset({ x: 0, y: 0 });
     dragStartRef.current = null;
     setRound(r);
     setHistoryList((prev) => [r, ...prev].slice(0, 14));
+    setCountdown(REVEAL_PAUSE_SECONDS);
     setPhase('revealed');
 
     if (typeof pendingBalance === 'number') {
       setBalance(pendingBalance);
-    } else if (r.result === pendingSide) {
-      setBalance((v) => v + pendingBet * 2);
+    } else if (activeBet && r.result === activeBet.side) {
+      setBalance((v) => v + activeBet.amount * 2);
     }
 
-    if (r.result === pendingSide) {
-      setMessage(`Chúc mừng! Bạn thắng +${money(pendingBet)} điểm.`);
+    if (!activeBet) {
+      setMessage(`Kết quả phiên: ${r.result === 'TAI' ? 'TÀI' : 'XỈU'} (${r.total} điểm).`);
+    } else if (r.result === activeBet.side) {
+      setMessage(`Chúc mừng! Bạn thắng +${money(activeBet.amount)} điểm.`);
     } else {
-      setMessage(`Chưa may mắn! Kết quả là ${r.result === 'TAI' ? 'TÀI' : 'XỈU'} (${r.total} điểm).`);
+      setMessage(
+        `Chưa may mắn! Kết quả là ${r.result === 'TAI' ? 'TÀI' : 'XỈU'} (${r.total} điểm).`
+      );
     }
     setPendingRound(null);
     setPendingBalance(null);
@@ -271,7 +330,25 @@ export default function Home() {
   }
 
   const bowlState =
-    phase === 'shaking' ? 'covering' : phase === 'ready' ? 'ready' : 'lifted';
+    phase === 'shaking' || phase === 'betting' || phase === 'resolving'
+      ? 'covering'
+      : phase === 'ready'
+        ? 'ready'
+        : 'lifted';
+
+  const displayedTai =
+    confirmedBet?.side === 'TAI'
+      ? confirmedBet.amount
+      : !confirmedBet && side === 'TAI'
+        ? bet
+        : 0;
+
+  const displayedXiu =
+    confirmedBet?.side === 'XIU'
+      ? confirmedBet.amount
+      : !confirmedBet && side === 'XIU'
+        ? bet
+        : 0;
 
   return (
     <main className="shell">
@@ -342,28 +419,50 @@ export default function Home() {
               </button>
             </div>
 
-            <div className="tx-session-pill">
-              {round ? `#${round.id.slice(-6).toUpperCase()}` : '#811437'}
+            <div className="tx-center-top-stack">
+              <div className="tx-session-pill">
+                {round ? `#${round.id.slice(-6).toUpperCase()}` : '#811437'}
+              </div>
+              <div
+                className={`tx-timer-pill ${
+                  phase === 'betting' && countdown <= 5 ? 'urgent' : ''
+                }`}
+              >
+                {phase === 'shaking'
+                  ? 'XÓC'
+                  : phase === 'betting'
+                    ? `${countdown}s`
+                    : phase === 'resolving'
+                      ? '...'
+                      : phase === 'ready'
+                        ? 'NẶN'
+                        : phase === 'revealed'
+                          ? `${countdown}s`
+                          : '—'}
+              </div>
             </div>
 
             <div className="tx-icon-group">
               <span className="tx-status-badge">
                 {phase === 'shaking'
                   ? 'ĐANG XÓC'
-                  : phase === 'ready'
-                    ? 'NẶN BÁT'
-                    : round
-                      ? `${round.total} · ${round.result}`
-                      : 'SẴN SÀNG'}
+                  : phase === 'betting'
+                    ? `ĐẶT CƯỢC (${countdown}s)`
+                    : phase === 'ready'
+                      ? 'MỞ NẶN BÁT'
+                      : round
+                        ? `${round.total} · ${round.result}`
+                        : 'CHỜ ĐĂNG NHẬP'}
               </span>
             </div>
           </div>
 
           {showRules && (
             <div className="tx-rules-box">
-              <b>Luật chơi Tài Xỉu (Điểm ảo):</b> Tổng 3 viên xúc xắc từ <b>11 – 17 điểm</b> là{' '}
-              <b>TÀI</b>; từ <b>4 – 10 điểm</b> là <b>XỈU</b>. Thắng nhận x2 tiền cược. Sau khi bấm{' '}
-              <b>ĐẶT CƯỢC</b>, giữ và kéo nắp che ra để nặn kết quả.
+              <b>Luật chơi phiên 30 giây:</b> Hệ thống tự động xóc đĩa ở đầu mỗi phiên. Bạn có{' '}
+              <b>30 giây</b> để chọn cửa <b>TÀI (11–17)</b> hoặc <b>XỈU (4–10)</b> và bấm{' '}
+              <b>ĐẶT CƯỢC</b>. Hết 30 giây, nắp che sẽ mở khóa để bạn <b>giữ &amp; kéo nặn</b> kết
+              quả!
             </div>
           )}
 
@@ -371,26 +470,30 @@ export default function Home() {
           <div className="tx-arena">
             {/* Left: TAI */}
             <div
-              className={`tx-side-panel tai ${side === 'TAI' ? 'selected' : ''} ${
-                phase === 'revealed' && round?.result === 'TAI' ? 'winner' : ''
-              }`}
-              onClick={() => !isLocked && setSide('TAI')}
+              className={`tx-side-panel tai ${
+                (confirmedBet ? confirmedBet.side === 'TAI' : side === 'TAI') ? 'selected' : ''
+              } ${phase === 'revealed' && round?.result === 'TAI' ? 'winner' : ''}`}
+              onClick={() => canEditBet && setSide('TAI')}
             >
               <div className="tx-side-meta">11 – 17 ĐIỂM</div>
               <div className="tx-side-title tai-text">TÀI</div>
-              <div className="tx-side-amount">
-                {side === 'TAI' ? `◈ ${money(bet)}` : '◈ 0'}
-              </div>
+              <div className="tx-side-amount">◈ {money(displayedTai)}</div>
               <button
                 type="button"
-                className={`tx-side-btn ${side === 'TAI' ? 'active' : ''}`}
-                disabled={isLocked}
+                className={`tx-side-btn ${
+                  (confirmedBet ? confirmedBet.side === 'TAI' : side === 'TAI') ? 'active' : ''
+                }`}
+                disabled={!canEditBet}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setSide('TAI');
+                  if (canEditBet) setSide('TAI');
                 }}
               >
-                {side === 'TAI' ? 'ĐANG CHỌN TÀI' : 'ĐẶT CƯỢC'}
+                {confirmedBet?.side === 'TAI'
+                  ? 'ĐÃ ĐẶT TÀI'
+                  : side === 'TAI'
+                    ? 'ĐANG CHỌN TÀI'
+                    : 'CHỌN TÀI'}
               </button>
             </div>
 
@@ -425,7 +528,7 @@ export default function Home() {
                   role="slider"
                   tabIndex={phase === 'ready' ? 0 : -1}
                   aria-label="Kéo nắp che ra để nặn xúc xắc"
-                  aria-valuetext={phase === 'ready' ? 'Đang đậy nắp' : 'Đã mở nắp'}
+                  aria-valuetext={phase === 'ready' ? 'Mở khóa nặn bát' : 'Đang đậy nắp'}
                   className={`bowl-lid ${bowlState} ${isDragging ? 'is-dragging' : ''}`}
                   style={
                     phase === 'ready' && (isDragging || dragOffset.x !== 0 || dragOffset.y !== 0)
@@ -440,7 +543,12 @@ export default function Home() {
                   onPointerCancel={handleBowlPointerUp}
                 >
                   <span className="bowl-knob" />
-                  <span className="bowl-crest">骰</span>
+                  <span className="bowl-crest">
+                    {phase === 'betting' ? `${countdown}s` : '骰'}
+                  </span>
+                  {phase === 'betting' && (
+                    <span className="bowl-wait-tag">CHỜ MỞ NẶN</span>
+                  )}
                   {phase === 'ready' && !isDragging && (
                     <span className="bowl-hint">KÉO NẮP ĐỂ NẶN</span>
                   )}
@@ -450,26 +558,30 @@ export default function Home() {
 
             {/* Right: XIU */}
             <div
-              className={`tx-side-panel xiu ${side === 'XIU' ? 'selected' : ''} ${
-                phase === 'revealed' && round?.result === 'XIU' ? 'winner' : ''
-              }`}
-              onClick={() => !isLocked && setSide('XIU')}
+              className={`tx-side-panel xiu ${
+                (confirmedBet ? confirmedBet.side === 'XIU' : side === 'XIU') ? 'selected' : ''
+              } ${phase === 'revealed' && round?.result === 'XIU' ? 'winner' : ''}`}
+              onClick={() => canEditBet && setSide('XIU')}
             >
               <div className="tx-side-meta">4 – 10 ĐIỂM</div>
               <div className="tx-side-title xiu-text">XỈU</div>
-              <div className="tx-side-amount">
-                {side === 'XIU' ? `◈ ${money(bet)}` : '◈ 0'}
-              </div>
+              <div className="tx-side-amount">◈ {money(displayedXiu)}</div>
               <button
                 type="button"
-                className={`tx-side-btn ${side === 'XIU' ? 'active' : ''}`}
-                disabled={isLocked}
+                className={`tx-side-btn ${
+                  (confirmedBet ? confirmedBet.side === 'XIU' : side === 'XIU') ? 'active' : ''
+                }`}
+                disabled={!canEditBet}
                 onClick={(e) => {
                   e.stopPropagation();
-                  setSide('XIU');
+                  if (canEditBet) setSide('XIU');
                 }}
               >
-                {side === 'XIU' ? 'ĐANG CHỌN XỈU' : 'ĐẶT CƯỢC'}
+                {confirmedBet?.side === 'XIU'
+                  ? 'ĐÃ ĐẶT XỈU'
+                  : side === 'XIU'
+                    ? 'ĐANG CHỌN XỈU'
+                    : 'CHỌN XỈU'}
               </button>
             </div>
           </div>
@@ -503,7 +615,7 @@ export default function Home() {
               type="button"
               className="tx-rect-chip"
               onClick={() => addChip(c.value)}
-              disabled={isLocked}
+              disabled={!canEditBet}
               title={`Cộng thêm ${money(c.value)} điểm`}
             >
               +{c.label}
@@ -517,38 +629,50 @@ export default function Home() {
             type="button"
             className="pill-btn pill-allin"
             onClick={handleAllIn}
-            disabled={isLocked || !currentUser || balance < 100}
+            disabled={!canEditBet || !currentUser || balance < 100}
           >
             ALL-IN
           </button>
 
-          <button
-            type="button"
-            className="pill-btn pill-bet"
-            onClick={play}
-            disabled={
-              authLoading ||
-              (currentUser && (isLocked || accountStatus === 'LOCKED' || balance < 100))
-            }
-          >
-            {authLoading
-              ? 'ĐANG TẢI...'
-              : !currentUser
-                ? 'ĐĂNG NHẬP'
-                : accountStatus === 'LOCKED'
-                  ? 'ĐÃ KHÓA'
-                  : phase === 'shaking'
-                    ? 'ĐANG XÓC...'
-                    : phase === 'ready'
-                      ? 'KÉO NẮP NẶN'
-                      : 'ĐẶT CƯỢC'}
-          </button>
+          {phase === 'revealed' ? (
+            <button
+              type="button"
+              className="pill-btn pill-bet"
+              onClick={startNewRound}
+            >
+              XÓC PHIÊN MỚI
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="pill-btn pill-bet"
+              onClick={handlePlaceBet}
+              disabled={
+                authLoading ||
+                (currentUser && (phase !== 'betting' || !!confirmedBet || accountStatus === 'LOCKED'))
+              }
+            >
+              {authLoading
+                ? 'ĐANG TẢI...'
+                : !currentUser
+                  ? 'ĐĂNG NHẬP'
+                  : accountStatus === 'LOCKED'
+                    ? 'ĐÃ KHÓA'
+                    : confirmedBet
+                      ? `ĐÃ CƯỢC (${countdown}s)`
+                      : phase === 'ready'
+                        ? 'KÉO NẮP NẶN'
+                        : phase === 'shaking'
+                          ? 'ĐANG XÓC...'
+                          : 'ĐẶT CƯỢC'}
+            </button>
+          )}
 
           <button
             type="button"
             className="pill-btn pill-cancel"
             onClick={handleCancelBet}
-            disabled={isLocked || bet === 0}
+            disabled={phase !== 'betting' || (!confirmedBet && bet === 0)}
           >
             HỦY
           </button>
