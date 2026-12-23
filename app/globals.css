@@ -15,24 +15,25 @@
 
 body {
   margin: 0;
-  background: radial-gradient(ellipse at 50% 0%, #3a2020 0, #171113 42%, #0d0b0c 100%);
+  background: radial-gradient(ellipse at 50% 0%, #3b1c17 0%, #160c0c 52%, #0a0707 100%);
   color: #fff;
   font-family: 'Be Vietnam Pro', sans-serif;
   min-height: 100vh;
 }
 
 .shell {
-  max-width: 1120px;
+  max-width: 1100px;
   margin: auto;
-  padding: 0 28px;
+  padding: 0 20px;
 }
 
 .topbar {
-  height: 86px;
+  height: 76px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: 1px solid #ffffff18;
+  gap: 12px;
 }
 
 .brand {
@@ -44,14 +45,14 @@ body {
 }
 
 .brand-mark {
-  width: 42px;
-  height: 42px;
+  width: 40px;
+  height: 40px;
   border: 1px solid var(--gold);
   border-radius: 12px;
   display: grid;
   place-items: center;
   color: var(--gold);
-  font-size: 24px;
+  font-size: 22px;
 }
 
 .brand b {
@@ -63,7 +64,7 @@ body {
   color: var(--muted);
   font-size: 9px;
   letter-spacing: 2px;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
 .topbar-right {
@@ -75,7 +76,7 @@ body {
 .player-tag {
   background: #ffffff08;
   border: 1px solid #ffffff17;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border-radius: 12px;
 }
 
@@ -86,22 +87,12 @@ body {
   letter-spacing: 1.4px;
 }
 
-.player-tag input {
-  background: transparent;
-  border: 0;
-  color: #fff;
-  width: 92px;
-  font: 600 13px 'Be Vietnam Pro', sans-serif;
-  outline: none;
-  margin-top: 2px;
-}
-
 .admin-link {
   text-decoration: none;
   color: var(--gold);
   border: 1px solid #e8bd6755;
   background: #e8bd6712;
-  padding: 10px 14px;
+  padding: 9px 14px;
   border-radius: 12px;
   font-size: 11px;
   font-weight: 700;
@@ -117,7 +108,7 @@ body {
   text-align: right;
   background: #ffffff0a;
   border: 1px solid #ffffff17;
-  padding: 9px 16px;
+  padding: 6px 14px;
   border-radius: 12px;
 }
 
@@ -127,20 +118,15 @@ body {
 }
 
 .wallet span {
-  font-size: 9px;
+  font-size: 8px;
   color: var(--muted);
-  letter-spacing: 1.5px;
+  letter-spacing: 1.4px;
 }
 
 .wallet strong {
   color: var(--gold2);
-  font-size: 17px;
-  margin-top: 3px;
-}
-
-.hero {
-  text-align: center;
-  padding: 42px 0 24px;
+  font-size: 16px;
+  margin-top: 2px;
 }
 
 .eyebrow {
@@ -149,67 +135,213 @@ body {
   color: var(--gold);
 }
 
-h1 {
-  font-size: clamp(38px, 7vw, 64px);
-  letter-spacing: 5px;
-  margin: 8px 0;
-  font-weight: 900;
+/* Metallic Bronze-Gold Tai Xiu Board */
+.tx-board-wrap {
+  max-width: 780px;
+  margin: 18px auto 0;
 }
 
-h1 em {
-  font-style: normal;
-  color: var(--gold);
-}
-
-.hero p {
-  color: var(--muted);
-  font-size: 13px;
-  margin: 0;
-}
-
-.game-card {
-  max-width: 620px;
-  margin: 0 auto;
-  background: linear-gradient(145deg, #251d1e, #171314);
-  border: 1px solid #d4a64c55;
-  border-radius: 22px;
-  padding: 24px 30px;
-  box-shadow: 0 24px 90px #0008, inset 0 1px #ffffff12;
-}
-
-.game-head {
+.tx-crest {
   display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: -14px;
+  position: relative;
+  z-index: 6;
+}
+
+.tx-crest-dice,
+.tx-crest-coins {
+  font-size: 28px;
+  filter: drop-shadow(0 4px 8px #000a);
+}
+
+.tx-crest-title {
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  background: linear-gradient(180deg, #fff6d6 0%, #f5c96b 55%, #b87c24 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 6px #000d);
+}
+
+.tx-board {
+  background: linear-gradient(180deg, #63492b 0%, #432e1a 18%, #26190e 52%, #48321c 86%, #6a4d2c 100%);
+  border: 3px solid #d4a64c;
+  border-radius: 30px;
+  padding: 20px 22px 16px;
+  box-shadow:
+    0 24px 70px #000c,
+    0 0 0 4px #2a1a0d,
+    inset 0 2px 12px #ffe5a555,
+    inset 0 -4px 14px #0009;
+}
+
+.tx-board-top {
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 1.8px;
+  gap: 10px;
+  margin-bottom: 12px;
 }
 
-.live {
-  color: #85d6a2;
+.tx-icon-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-.live i {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  background: #6bce8d;
+.tx-circle-btn {
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
-  margin-right: 5px;
-  box-shadow: 0 0 10px #6bce8d;
+  border: 2px solid #e8bd67;
+  background: radial-gradient(circle at 35% 30%, #3c2a19, #150e08);
+  color: var(--gold2);
+  font-weight: 900;
+  font-size: 15px;
+  cursor: pointer;
+  box-shadow: 0 3px 8px #0008;
 }
 
-/* Plate + Bowl Stage */
-.dice-stage {
+.tx-session-pill {
+  background: #140d08;
+  border: 1px solid #d4a64c88;
+  color: var(--gold2);
+  padding: 4px 18px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.tx-status-badge {
+  background: #140d08;
+  border: 1px solid #e8bd6766;
+  color: #85d6a2;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.tx-rules-box {
+  background: #140d08ee;
+  border: 1px solid #e8bd6766;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 12px;
+  color: #f3e4c9;
+  margin-bottom: 12px;
+  line-height: 1.5;
+}
+
+/* 3-Column Arena */
+.tx-arena {
+  display: grid;
+  grid-template-columns: 1fr 240px 1fr;
+  align-items: center;
+  gap: 14px;
+}
+
+.tx-side-panel {
+  border-radius: 22px;
+  padding: 14px 12px;
+  background: linear-gradient(180deg, #86673d33 0%, #24170c99 100%);
+  border: 2px solid #d4a64c55;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.tx-side-panel.selected {
+  border-color: #ffe5a5;
+  box-shadow: 0 0 24px #e8bd6755, inset 0 0 18px #ffe5a522;
+}
+
+.tx-side-panel.winner {
+  animation: winner-glow 1s ease-in-out infinite;
+}
+
+@keyframes winner-glow {
+  0%, 100% { box-shadow: 0 0 24px #ffe5a577; }
+  50% { box-shadow: 0 0 46px #ffe5a5dd; }
+}
+
+.tx-side-meta {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  color: #e6d3b3;
+}
+
+.tx-side-title {
+  font-size: clamp(36px, 5vw, 52px);
+  font-weight: 900;
+  letter-spacing: 3px;
+  line-height: 1;
+}
+
+.tai-text {
+  background: linear-gradient(180deg, #fff1a8 0%, #f5b93b 55%, #b56f14 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 6px #000b);
+}
+
+.xiu-text {
+  background: linear-gradient(180deg, #ffffff 0%, #d9cfc1 60%, #8f8270 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 3px 6px #000b);
+}
+
+.tx-side-amount {
+  width: 100%;
+  text-align: center;
+  background: linear-gradient(180deg, #3c1415, #1e090a);
+  border: 1px solid #d4a64c88;
+  border-radius: 999px;
+  padding: 5px 10px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffe5a5;
+}
+
+.tx-side-btn {
+  width: 90%;
+  border: 1px solid #e8bd67aa;
+  border-radius: 999px;
+  padding: 7px 10px;
+  background: linear-gradient(180deg, #3e2b18, #1c1209);
+  color: #fff2cc;
+  font: 800 11px 'Be Vietnam Pro', sans-serif;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.tx-side-btn.active {
+  background: linear-gradient(180deg, #f3cd7a, #b47822);
+  color: #24170b;
+  border-color: #fff2cc;
+}
+
+/* Center Circular Pit + 3D Triangle Dice + Draggable Lid */
+.tx-pit-wrap {
   display: flex;
   justify-content: center;
-  padding: 26px 0 18px;
 }
 
 .plate-assembly {
   position: relative;
-  width: 280px;
-  height: 210px;
+  width: 230px;
+  height: 230px;
   display: grid;
   place-items: center;
   transform-origin: center center;
@@ -219,41 +351,54 @@ h1 em {
   animation: bowl-shake 0.16s ease-in-out infinite;
 }
 
-.dice-plate {
-  width: 268px;
-  height: 184px;
+.tx-pit {
+  width: 220px;
+  height: 220px;
   border-radius: 50%;
-  background:
-    radial-gradient(ellipse at 50% 42%, #2c1c1e 0%, #191012 68%, #0f0a0b 100%);
-  border: 4px solid #c99a45;
+  background: radial-gradient(circle at 50% 45%, #1e1414 0%, #0d0808 72%, #050303 100%);
+  border: 6px solid #c99742;
   box-shadow:
-    0 14px 32px #000b,
-    0 0 0 4px #4a3316,
-    inset 0 8px 20px #000a,
-    inset 0 0 0 2px #ffe5a533;
+    0 10px 28px #000c,
+    0 0 0 4px #3c2612,
+    inset 0 12px 28px #000e;
   display: grid;
   place-items: center;
-  padding: 18px;
 }
 
-.dice-cluster {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 14px;
+.dice-triangle {
+  position: relative;
+  width: 146px;
+  height: 136px;
 }
 
+/* Red 3D Dice */
 .die {
-  width: 62px;
-  height: 62px;
+  position: absolute;
+  width: 58px;
+  height: 58px;
   border-radius: 14px;
-  padding: 9px;
-  background: linear-gradient(145deg, #ffffff 0%, #e7e1d7 70%, #cfc6b9 100%);
+  padding: 8px;
+  background: linear-gradient(145deg, #ee3b43 0%, #b51921 62%, #760b11 100%);
+  border: 1px solid #ff9d9977;
   box-shadow:
-    0 6px 0 #9f968a,
-    0 12px 18px #0008,
-    inset 0 2px 4px #fff;
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    0 6px 0 #58070c,
+    0 12px 18px #000b,
+    inset 0 2px 5px #ffaba788;
+}
+
+.die-top {
+  top: 4px;
+  left: 44px;
+}
+
+.die-bl {
+  bottom: 4px;
+  left: 10px;
+}
+
+.die-br {
+  bottom: 4px;
+  right: 10px;
 }
 
 .die.is-shaking {
@@ -261,7 +406,7 @@ h1 em {
 }
 
 .die.is-revealed {
-  animation: die-reveal 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: die-reveal 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .die-face {
@@ -274,39 +419,35 @@ h1 em {
 }
 
 .pip {
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
   opacity: 0;
 }
 
 .pip.active {
   opacity: 1;
-  background: radial-gradient(circle at 35% 35%, #3a3434, #141111);
-  box-shadow: inset 0 1px 2px #0009, 0 1px 0 #fff8;
-}
-
-.pip.active.red {
-  background: radial-gradient(circle at 35% 35%, #d9383e, #841418);
+  background: radial-gradient(circle at 35% 35%, #ffffff, #e6dfd5);
+  box-shadow: inset 0 1px 2px #0005, 0 1px 2px #0008;
 }
 
 .pip.active.big {
   width: 15px;
   height: 15px;
+  background: radial-gradient(circle at 35% 35%, #ffe5a5, #e8bd67);
 }
 
-/* Bowl Lid */
+/* Draggable Lid (Nắp che để nặn) */
 .bowl-lid {
   position: absolute;
-  inset: 4px 8px;
-  border-radius: 50% 50% 48% 48% / 58% 58% 42% 42%;
-  border: 3px solid #e0b45c;
-  background:
-    radial-gradient(circle at 34% 26%, #6e2b2f 0%, #3d1417 42%, #1d090b 82%, #120607 100%);
+  inset: 2px;
+  border-radius: 50%;
+  border: 4px solid #f0c76b;
+  background: radial-gradient(circle at 34% 28%, #8f632e 0%, #523516 45%, #231509 85%, #120b05 100%);
   box-shadow:
-    0 18px 34px #000c,
-    inset 0 10px 24px #ffffff26,
-    inset 0 -10px 22px #000b;
+    0 18px 34px #000d,
+    inset 0 12px 26px #ffe5a533,
+    inset 0 -12px 24px #000b;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -314,7 +455,7 @@ h1 em {
   gap: 8px;
   cursor: pointer;
   transition:
-    transform 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
     opacity 0.45s ease,
     box-shadow 0.25s ease;
   z-index: 5;
@@ -342,13 +483,13 @@ h1 em {
 }
 
 .bowl-lid.lifted {
-  transform: translateY(-135px) rotate(-16deg) scale(0.9);
+  transform: translateY(-140px) rotate(-16deg) scale(0.88);
   opacity: 0;
   pointer-events: none;
 }
 
 .bowl-knob {
-  width: 34px;
+  width: 38px;
   height: 14px;
   border-radius: 999px;
   background: linear-gradient(180deg, #ffe5a5, #b67e28);
@@ -356,17 +497,16 @@ h1 em {
 }
 
 .bowl-crest {
-  font-size: 32px;
+  font-size: 34px;
   color: var(--gold2);
   text-shadow: 0 2px 10px #000a;
   line-height: 1;
 }
 
 .bowl-hint {
-  font-family: 'Be Vietnam Pro', sans-serif;
   font-size: 10px;
   font-weight: 800;
-  letter-spacing: 1.6px;
+  letter-spacing: 1.2px;
   color: #24170b;
   background: linear-gradient(90deg, #e8bd67, #ffe5a5);
   padding: 5px 12px;
@@ -401,38 +541,159 @@ h1 em {
   0%, 100% {
     box-shadow:
       0 18px 34px #000c,
-      0 0 0 0 rgba(232, 189, 103, 0.38),
+      0 0 0 0 rgba(232, 189, 103, 0.42),
       inset 0 10px 24px #ffffff26;
   }
   50% {
     box-shadow:
       0 18px 34px #000c,
-      0 0 26px 4px rgba(232, 189, 103, 0.45),
+      0 0 26px 5px rgba(232, 189, 103, 0.5),
       inset 0 10px 24px #ffffff33;
   }
 }
 
-.result-line {
-  height: 44px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 12px;
+/* Bead Road Bar */
+.tx-road-bar {
+  margin-top: 14px;
+  background: linear-gradient(180deg, #21150b, #120b06);
+  border: 2px solid #b58437;
+  border-radius: 999px;
+  padding: 7px 14px;
   display: flex;
+  justify-content: space-between;
   align-items: center;
+  gap: 6px;
+}
+
+.road-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid #8c6429;
+  box-shadow: inset 0 2px 4px #0009;
+}
+
+.road-dot.empty {
+  background: #1b1109;
+}
+
+.road-dot.tai {
+  background: radial-gradient(circle at 35% 30%, #444, #0a0a0a);
+  border-color: #f3c668;
+}
+
+.road-dot.xiu {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #cfc5b7);
+  border-color: #f3c668;
+}
+
+/* Chip Denominations Strip */
+.tx-chip-strip {
+  display: flex;
   justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
 }
 
-.result-line strong {
-  color: var(--gold2);
-  margin-left: 9px;
+.tx-rect-chip {
+  min-width: 68px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 2px solid #d4a64c;
+  background: linear-gradient(180deg, #332112 0%, #160d06 100%);
+  color: #fff2cc;
+  font: 800 13px 'Be Vietnam Pro', sans-serif;
+  cursor: pointer;
+  box-shadow: 0 4px 10px #0009, inset 0 1px 0 #ffe5a544;
+  transition: transform 0.14s ease, filter 0.14s ease;
 }
 
-.choice-label {
+.tx-rect-chip:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.15);
+}
+
+.tx-rect-chip:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* 3 Glossy Pill Action Buttons */
+.tx-action-pills {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.pill-btn {
+  min-width: 150px;
+  padding: 13px 24px;
+  border-radius: 999px;
+  border: 2px solid #ffffff66;
+  color: #fff;
+  font: 900 15px 'Be Vietnam Pro', sans-serif;
+  letter-spacing: 1px;
+  cursor: pointer;
+  text-shadow: 0 2px 4px #0009;
+  box-shadow: 0 8px 20px #000a, inset 0 2px 6px #ffffff66;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.pill-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.pill-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pill-allin {
+  background: linear-gradient(180deg, #b86bff 0%, #6d22b8 55%, #46107c 100%);
+  border-color: #e3baff;
+}
+
+.pill-bet {
+  min-width: 180px;
+  background: linear-gradient(180deg, #f3cd74 0%, #b57a22 55%, #6d430b 100%);
+  border-color: #fff0bd;
+}
+
+.pill-cancel {
+  background: linear-gradient(180deg, #ef5368 0%, #a5182d 55%, #620816 100%);
+  border-color: #ffb8c2;
+}
+
+.status {
   text-align: center;
+  min-height: 18px;
+  color: var(--gold2);
+  font-size: 12px;
+  margin: 12px 0 0;
+}
+
+/* Login card compatibility */
+.game-card {
+  max-width: 620px;
+  margin: 0 auto;
+  background: linear-gradient(145deg, #251d1e, #171314);
+  border: 1px solid #d4a64c55;
+  border-radius: 22px;
+  padding: 24px 30px;
+  box-shadow: 0 24px 90px #0008, inset 0 1px #ffffff12;
+}
+
+.game-head {
+  display: flex;
+  justify-content: space-between;
   color: var(--muted);
   font-size: 10px;
-  letter-spacing: 2px;
-  margin: 12px 0;
+  letter-spacing: 1.8px;
 }
 
 .choices {
@@ -461,120 +722,27 @@ h1 em {
   color: #ffffff9c;
 }
 
-.choice.tai.selected {
-  background: linear-gradient(135deg, #8c2429, #511619);
-  border-color: #e06b67;
-  box-shadow: 0 0 22px #b02e3333;
-}
-
-.choice.xiu.selected {
-  background: linear-gradient(135deg, #245a70, #14313e);
-  border-color: #65b8d1;
-  box-shadow: 0 0 22px #2c91b333;
-}
-
-.bet-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-top: 22px;
-  color: var(--muted);
-  font-size: 10px;
-  letter-spacing: 1.5px;
-}
-
-.bet-control {
-  display: flex;
-  align-items: center;
-  border: 1px solid #ffffff2b;
-  border-radius: 9px;
-  overflow: hidden;
-}
-
-.bet-control button {
-  background: #ffffff0b;
-  color: var(--gold);
-  border: 0;
-  width: 38px;
-  height: 38px;
-  font-size: 20px;
-  cursor: pointer;
-}
-
-.bet-control input {
-  width: 110px;
-  background: transparent;
-  color: white;
-  border: 0;
-  text-align: center;
-  font: 600 15px 'Be Vietnam Pro', sans-serif;
-  outline: none;
-}
-
-.quick-bets {
-  display: flex;
-  gap: 8px;
-  margin-top: 10px;
-}
-
-.quick-bets button {
-  flex: 1;
-  background: #ffffff09;
-  border: 1px solid #ffffff19;
-  border-radius: 7px;
-  color: #d8c9b0;
-  padding: 8px 4px;
-  font-size: 10px;
-  cursor: pointer;
-}
-
 .roll-button {
   width: 100%;
-  margin-top: 20px;
   border: 0;
   border-radius: 10px;
-  padding: 16px;
+  padding: 14px;
   background: linear-gradient(100deg, #a76e27, #f1cf82, #a76e27);
   color: #24170b;
   font-weight: 900;
   letter-spacing: 2px;
   font-size: 14px;
   cursor: pointer;
-  box-shadow: 0 6px 24px #c28a3533;
-  transition: transform 0.15s ease, filter 0.15s ease;
-}
-
-.roll-button:hover:not(:disabled) {
-  filter: brightness(1.06);
-}
-
-.roll-button.open-button {
-  background: linear-gradient(100deg, #b83237, #f29f67, #b83237);
-  color: #fff8ea;
-  box-shadow: 0 6px 26px #c83e4255;
-}
-
-.roll-button:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-}
-
-.status {
-  text-align: center;
-  min-height: 18px;
-  color: var(--gold2);
-  font-size: 11px;
-  margin: 13px 0 0;
 }
 
 .history {
-  max-width: 620px;
-  margin: 35px auto 45px;
+  max-width: 780px;
+  margin: 26px auto 38px;
 }
 
 .history h2 {
-  font-size: 20px;
-  margin: 6px 0 16px;
+  font-size: 18px;
+  margin: 6px 0 14px;
 }
 
 .history > p {
@@ -590,7 +758,7 @@ h1 em {
   border: 1px solid #ffffff17;
   border-radius: 10px;
   padding: 14px;
-  font-size: 11px;
+  font-size: 12px;
   color: #d8c9b0;
 }
 
@@ -602,7 +770,7 @@ footer {
   border-top: 1px solid #ffffff18;
   padding: 20px 0 28px;
   color: #8c817a;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 1px;
   display: flex;
   justify-content: space-between;
@@ -613,52 +781,35 @@ footer span {
   letter-spacing: 0;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 740px) {
   .shell {
-    padding: 0 14px;
+    padding: 0 10px;
   }
 
-  .topbar {
-    height: 74px;
+  .tx-board {
+    padding: 16px 12px;
+    border-radius: 22px;
   }
 
-  .game-card {
-    padding: 20px 16px;
-  }
-
-  .plate-assembly {
-    width: 246px;
-    height: 186px;
-  }
-
-  .dice-plate {
-    width: 236px;
-    height: 164px;
-  }
-
-  .die {
-    width: 52px;
-    height: 52px;
-    padding: 7px;
-  }
-
-  .pip {
-    width: 8px;
-    height: 8px;
-  }
-
-  .pip.active.big {
-    width: 12px;
-    height: 12px;
-  }
-
-  .dice-cluster {
+  .tx-arena {
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
   }
 
-  .history-item {
-    gap: 8px;
-    flex-wrap: wrap;
+  .tx-pit-wrap {
+    grid-column: 1 / -1;
+    order: -1;
+  }
+
+  .road-dot {
+    width: 16px;
+    height: 16px;
+  }
+
+  .pill-btn {
+    min-width: 100px;
+    padding: 11px 14px;
+    font-size: 13px;
   }
 
   footer {

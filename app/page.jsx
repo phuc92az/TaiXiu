@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
-const money = (n) => new Intl.NumberFormat('vi-VN').format(n);
+const money = (n) => new Intl.NumberFormat('vi-VN').format(n || 0);
 
 const PIP_POSITIONS = {
   1: [4],
@@ -15,19 +15,30 @@ const PIP_POSITIONS = {
   6: [0, 2, 3, 5, 6, 8],
 };
 
-function Die({ value, shaking, revealed }) {
+const CHIPS = [
+  { value: 100, label: '100' },
+  { value: 500, label: '500' },
+  { value: 1000, label: '1K' },
+  { value: 2000, label: '2K' },
+  { value: 5000, label: '5K' },
+  { value: 10000, label: '10K' },
+  { value: 50000, label: '50K' },
+];
+
+function Die({ value, shaking, revealed, posClass }) {
   const pips = PIP_POSITIONS[value] || PIP_POSITIONS[1];
-  const isRed = value === 1 || value === 4;
 
   return (
-    <div className={`die ${shaking ? 'is-shaking' : ''} ${revealed ? 'is-revealed' : ''}`}>
+    <div
+      className={`die ${posClass} ${shaking ? 'is-shaking' : ''} ${revealed ? 'is-revealed' : ''}`}
+    >
       <div className="die-face">
         {Array.from({ length: 9 }).map((_, idx) => {
           const active = pips.includes(idx);
           return (
             <span
               key={idx}
-              className={`pip ${active ? 'active' : ''} ${active && isRed ? 'red' : ''} ${active && value === 1 ? 'big' : ''}`}
+              className={`pip ${active ? 'active' : ''} ${active && value === 1 ? 'big' : ''}`}
             />
           );
         })}
@@ -44,8 +55,9 @@ export default function Home() {
   const [balance, setBalance] = useState(10000);
   const [bet, setBet] = useState(500);
   const [side, setSide] = useState('TAI');
-  const [dice, setDice] = useState([1, 4, 6]);
+  const [dice, setDice] = useState([6, 5, 5]);
   const [round, setRound] = useState(null);
+  const [historyList, setHistoryList] = useState([]);
   const [pendingRound, setPendingRound] = useState(null);
   const [pendingBalance, setPendingBalance] = useState(null);
   const [pendingBet, setPendingBet] = useState(0);
@@ -54,7 +66,8 @@ export default function Home() {
   const [phase, setPhase] = useState('idle');
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const [message, setMessage] = useState('Chọn Tài hoặc Xỉu để bắt đầu');
+  const [showRules, setShowRules] = useState(false);
+  const [message, setMessage] = useState('Chọn cửa TÀI hoặc XỈU, chọn mức cược rồi bấm ĐẶT CƯỢC');
   const timerRef = useRef(null);
   const dragStartRef = useRef(null);
 
@@ -87,6 +100,12 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
+  }, [router]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
   }, []);
 
   async function handleLogout() {
@@ -98,20 +117,42 @@ export default function Home() {
     router.push('/login');
   }
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
-    };
-  }, []);
-
   const isLocked = phase === 'shaking' || phase === 'ready';
+
+  function addChip(amount) {
+    if (isLocked) return;
+    setBet((prev) => {
+      const next = (prev || 0) + amount;
+      return balance > 0 ? Math.min(balance, next) : next;
+    });
+  }
+
+  function handleAllIn() {
+    if (isLocked || balance < 100) return;
+    setBet(balance);
+    setMessage(`Đã chọn ALL-IN toàn bộ ${money(balance)} điểm!`);
+  }
+
+  function handleCancelBet() {
+    if (isLocked) return;
+    setBet(0);
+    setMessage('Đã hủy mức cược. Hãy chọn chip hoặc bấm ALL-IN.');
+  }
 
   async function play() {
     if (!currentUser) {
       router.push('/login');
       return;
     }
-    if (isLocked || accountStatus === 'LOCKED' || bet < 100 || bet > balance) return;
+    if (isLocked || accountStatus === 'LOCKED') return;
+    if (bet < 100) {
+      setMessage('Mức cược tối thiểu là 100 điểm.');
+      return;
+    }
+    if (bet > balance) {
+      setMessage('Số điểm cược vượt quá số dư hiện có.');
+      return;
+    }
 
     const currentBet = bet;
     const currentSide = side;
@@ -121,7 +162,7 @@ export default function Home() {
     setPendingBalance(null);
     setPendingBet(currentBet);
     setPendingSide(currentSide);
-    setMessage('Đang lắc xúc xắc...');
+    setMessage('Đang xóc đĩa... Chờ nắp đậy xong để nặn!');
     setBalance((v) => v - currentBet);
 
     const minShake = new Promise((resolve) => {
@@ -147,7 +188,7 @@ export default function Home() {
       try {
         data = JSON.parse(rawText);
       } catch {
-        throw new Error(`Server trả về lỗi HTML (${response.status}). Hãy khởi động lại npm run dev.`);
+        throw new Error(`Server trả về lỗi HTML (${response.status}).`);
       }
       if (!response.ok || !data.success) {
         throw new Error(data.message || 'Có lỗi xảy ra');
@@ -160,7 +201,7 @@ export default function Home() {
       setDragOffset({ x: 0, y: 0 });
       setIsDragging(false);
       setPhase('ready');
-      setMessage('Đã lắc xong! Giữ và kéo bát ra để xem kết quả.');
+      setMessage('Đã xóc xong! Giữ và kéo nắp che từ từ ra để nặn.');
     } catch (e) {
       setBalance((v) => v + currentBet);
       setPhase('idle');
@@ -176,6 +217,7 @@ export default function Home() {
     setDragOffset({ x: 0, y: 0 });
     dragStartRef.current = null;
     setRound(r);
+    setHistoryList((prev) => [r, ...prev].slice(0, 14));
     setPhase('revealed');
 
     if (typeof pendingBalance === 'number') {
@@ -185,9 +227,9 @@ export default function Home() {
     }
 
     if (r.result === pendingSide) {
-      setMessage(`Chúc mừng! Bạn thắng ${money(pendingBet)} điểm.`);
+      setMessage(`Chúc mừng! Bạn thắng +${money(pendingBet)} điểm.`);
     } else {
-      setMessage(`Bạn chưa thắng. Kết quả là ${r.result === 'TAI' ? 'TÀI' : 'XỈU'}.`);
+      setMessage(`Chưa may mắn! Kết quả là ${r.result === 'TAI' ? 'TÀI' : 'XỈU'} (${r.total} điểm).`);
     }
     setPendingRound(null);
     setPendingBalance(null);
@@ -229,11 +271,7 @@ export default function Home() {
   }
 
   const bowlState =
-    phase === 'shaking'
-      ? 'covering'
-      : phase === 'ready'
-        ? 'ready'
-        : 'lifted';
+    phase === 'shaking' ? 'covering' : phase === 'ready' ? 'ready' : 'lifted';
 
   return (
     <main className="shell">
@@ -242,29 +280,21 @@ export default function Home() {
           <span className="brand-mark">骰</span>
           <span>
             GOLDEN <b>LUCK</b>
-            <small>TAI XIU CLUB · VIRTUAL PLAY</small>
+            <small>TAI XIU CASINO · VIRTUAL PLAY</small>
           </span>
         </div>
+
         <div className="topbar-right">
           {currentUser ? (
             <>
               <div className="player-tag">
-                <span>
-                  {currentUser.role === 'ADMIN' ? 'QUẢN TRỊ VIÊN' : 'NGƯỜI CHƠI'}
-                </span>
-                <strong style={{ fontSize: 13, color: '#fff' }}>
-                  {currentUser.username}
-                </strong>
+                <span>NGƯỜI CHƠI</span>
+                <strong style={{ fontSize: 13, color: '#fff' }}>{currentUser.username}</strong>
               </div>
               <div className="wallet">
-                <span>ĐIỂM CỦA BẠN</span>
+                <span>SỐ DƯ ĐIỂM ẢO</span>
                 <strong>◈ {money(balance)}</strong>
               </div>
-              {currentUser.role === 'ADMIN' && (
-                <Link href="/admin" className="admin-link">
-                  ADMIN
-                </Link>
-              )}
               <button
                 type="button"
                 className="admin-link"
@@ -282,149 +312,247 @@ export default function Home() {
         </div>
       </header>
 
-      <section className="hero">
-        <div className="eyebrow">✦ TRÒ CHƠI GIẢI TRÍ ✦</div>
-        <h1>
-          TÀI <em>HAY</em> XỈU?
-        </h1>
-        <p>Thử vận may của bạn với ba viên xúc xắc.</p>
-      </section>
-
-      <section className="game-card">
-        <div className="game-head">
-          <span>PHIÊN CHƠI</span>
-          <span className="live">
-            <i /> ĐANG HOẠT ĐỘNG
-          </span>
+      {/* Main Metallic Bronze-Gold Tai Xiu Board */}
+      <section className="tx-board-wrap">
+        <div className="tx-crest">
+          <span className="tx-crest-dice">🎲</span>
+          <span className="tx-crest-title">TÀI XỈU</span>
+          <span className="tx-crest-coins">🪙</span>
         </div>
 
-        <div className="dice-stage">
-          <div className={`plate-assembly ${phase === 'shaking' ? 'shaking' : ''}`}>
-            <div className="dice-plate">
-              <div className="dice-cluster">
-                {dice.map((d, i) => (
-                  <Die
-                    key={i}
-                    value={d}
-                    shaking={phase === 'shaking'}
-                    revealed={phase === 'revealed'}
-                  />
-                ))}
+        <div className="tx-board">
+          {/* Top Icon + Session Strip */}
+          <div className="tx-board-top">
+            <div className="tx-icon-group">
+              <button
+                type="button"
+                className="tx-circle-btn"
+                onClick={() => setShowRules((v) => !v)}
+                title="Luật chơi"
+              >
+                ?
+              </button>
+              <button
+                type="button"
+                className="tx-circle-btn"
+                onClick={() => setShowRules((v) => !v)}
+                title="Thông tin"
+              >
+                i
+              </button>
+            </div>
+
+            <div className="tx-session-pill">
+              {round ? `#${round.id.slice(-6).toUpperCase()}` : '#811437'}
+            </div>
+
+            <div className="tx-icon-group">
+              <span className="tx-status-badge">
+                {phase === 'shaking'
+                  ? 'ĐANG XÓC'
+                  : phase === 'ready'
+                    ? 'NẶN BÁT'
+                    : round
+                      ? `${round.total} · ${round.result}`
+                      : 'SẴN SÀNG'}
+              </span>
+            </div>
+          </div>
+
+          {showRules && (
+            <div className="tx-rules-box">
+              <b>Luật chơi Tài Xỉu (Điểm ảo):</b> Tổng 3 viên xúc xắc từ <b>11 – 17 điểm</b> là{' '}
+              <b>TÀI</b>; từ <b>4 – 10 điểm</b> là <b>XỈU</b>. Thắng nhận x2 tiền cược. Sau khi bấm{' '}
+              <b>ĐẶT CƯỢC</b>, giữ và kéo nắp che ra để nặn kết quả.
+            </div>
+          )}
+
+          {/* 3-Column Arena: TAI | CENTER PIT + LID | XIU */}
+          <div className="tx-arena">
+            {/* Left: TAI */}
+            <div
+              className={`tx-side-panel tai ${side === 'TAI' ? 'selected' : ''} ${
+                phase === 'revealed' && round?.result === 'TAI' ? 'winner' : ''
+              }`}
+              onClick={() => !isLocked && setSide('TAI')}
+            >
+              <div className="tx-side-meta">11 – 17 ĐIỂM</div>
+              <div className="tx-side-title tai-text">TÀI</div>
+              <div className="tx-side-amount">
+                {side === 'TAI' ? `◈ ${money(bet)}` : '◈ 0'}
+              </div>
+              <button
+                type="button"
+                className={`tx-side-btn ${side === 'TAI' ? 'active' : ''}`}
+                disabled={isLocked}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSide('TAI');
+                }}
+              >
+                {side === 'TAI' ? 'ĐANG CHỌN TÀI' : 'ĐẶT CƯỢC'}
+              </button>
+            </div>
+
+            {/* Center: Circular Pit + 3 Red 3D Dice + Draggable Lid */}
+            <div className="tx-pit-wrap">
+              <div className={`plate-assembly ${phase === 'shaking' ? 'shaking' : ''}`}>
+                <div className="tx-pit">
+                  <div className="dice-triangle">
+                    <Die
+                      value={dice[0]}
+                      posClass="die-top"
+                      shaking={phase === 'shaking'}
+                      revealed={phase === 'revealed'}
+                    />
+                    <Die
+                      value={dice[1]}
+                      posClass="die-bl"
+                      shaking={phase === 'shaking'}
+                      revealed={phase === 'revealed'}
+                    />
+                    <Die
+                      value={dice[2]}
+                      posClass="die-br"
+                      shaking={phase === 'shaking'}
+                      revealed={phase === 'revealed'}
+                    />
+                  </div>
+                </div>
+
+                {/* Draggable Lid (Nắp che để nặn) */}
+                <div
+                  role="slider"
+                  tabIndex={phase === 'ready' ? 0 : -1}
+                  aria-label="Kéo nắp che ra để nặn xúc xắc"
+                  aria-valuetext={phase === 'ready' ? 'Đang đậy nắp' : 'Đã mở nắp'}
+                  className={`bowl-lid ${bowlState} ${isDragging ? 'is-dragging' : ''}`}
+                  style={
+                    phase === 'ready' && (isDragging || dragOffset.x !== 0 || dragOffset.y !== 0)
+                      ? {
+                          transform: `translate(${dragOffset.x}px, ${dragOffset.y}px) rotate(${(dragOffset.x * 0.08).toFixed(2)}deg)`,
+                        }
+                      : undefined
+                  }
+                  onPointerDown={handleBowlPointerDown}
+                  onPointerMove={handleBowlPointerMove}
+                  onPointerUp={handleBowlPointerUp}
+                  onPointerCancel={handleBowlPointerUp}
+                >
+                  <span className="bowl-knob" />
+                  <span className="bowl-crest">骰</span>
+                  {phase === 'ready' && !isDragging && (
+                    <span className="bowl-hint">KÉO NẮP ĐỂ NẶN</span>
+                  )}
+                </div>
               </div>
             </div>
 
+            {/* Right: XIU */}
             <div
-              role="slider"
-              tabIndex={phase === 'ready' ? 0 : -1}
-              aria-label="Kéo bát ra để xem kết quả"
-              aria-valuetext={phase === 'ready' ? 'Đang úp bát' : 'Đã mở bát'}
-              className={`bowl-lid ${bowlState} ${isDragging ? 'is-dragging' : ''}`}
-              style={
-                phase === 'ready' && (isDragging || dragOffset.x !== 0 || dragOffset.y !== 0)
-                  ? {
-                      transform: `translate(${dragOffset.x}px, ${dragOffset.y}px) rotate(${(dragOffset.x * 0.08).toFixed(2)}deg)`,
-                    }
-                  : undefined
-              }
-              onPointerDown={handleBowlPointerDown}
-              onPointerMove={handleBowlPointerMove}
-              onPointerUp={handleBowlPointerUp}
-              onPointerCancel={handleBowlPointerUp}
+              className={`tx-side-panel xiu ${side === 'XIU' ? 'selected' : ''} ${
+                phase === 'revealed' && round?.result === 'XIU' ? 'winner' : ''
+              }`}
+              onClick={() => !isLocked && setSide('XIU')}
             >
-              <span className="bowl-knob" />
-              <span className="bowl-crest">骰</span>
-              {phase === 'ready' && !isDragging && (
-                <span className="bowl-hint">GIỮ &amp; KÉO BÁT RA</span>
-              )}
+              <div className="tx-side-meta">4 – 10 ĐIỂM</div>
+              <div className="tx-side-title xiu-text">XỈU</div>
+              <div className="tx-side-amount">
+                {side === 'XIU' ? `◈ ${money(bet)}` : '◈ 0'}
+              </div>
+              <button
+                type="button"
+                className={`tx-side-btn ${side === 'XIU' ? 'active' : ''}`}
+                disabled={isLocked}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setSide('XIU');
+                }}
+              >
+                {side === 'XIU' ? 'ĐANG CHỌN XỈU' : 'ĐẶT CƯỢC'}
+              </button>
             </div>
           </div>
-        </div>
 
-        <div className="result-line">
-          {phase === 'shaking' ? (
-            <span>ĐANG LẮC XÚC XẮC TRONG BÁT...</span>
-          ) : phase === 'ready' ? (
-            <span>BÁT ĐÃ ÚP · <strong>GIỮ VÀ KÉO BÁT RA ĐỂ NẶN</strong></span>
-          ) : round ? (
-            <>
-              <span>TỔNG ĐIỂM</span>
-              <strong>
-                {round.total} · {round.result === 'TAI' ? 'TÀI' : 'XỈU'}
-              </strong>
-            </>
-          ) : (
-            <span>{message}</span>
-          )}
-        </div>
-
-        <div className="choice-label">CHỌN CỬA CỦA BẠN</div>
-        <div className="choices">
-          <button
-            className={`choice tai ${side === 'TAI' ? 'selected' : ''}`}
-            onClick={() => setSide('TAI')}
-            disabled={isLocked}
-          >
-            TÀI<small>11 – 17 ĐIỂM</small>
-          </button>
-          <button
-            className={`choice xiu ${side === 'XIU' ? 'selected' : ''}`}
-            onClick={() => setSide('XIU')}
-            disabled={isLocked}
-          >
-            XỈU<small>4 – 10 ĐIỂM</small>
-          </button>
-        </div>
-
-        <div className="bet-row">
-          <label htmlFor="bet">ĐIỂM ĐẶT</label>
-          <div className="bet-control">
-            <button onClick={() => setBet((v) => Math.max(100, v - 100))} disabled={isLocked}>
-              −
-            </button>
-            <input
-              id="bet"
-              type="number"
-              min="100"
-              step="100"
-              max={balance}
-              value={bet}
-              onChange={(e) => setBet(Math.max(100, Number(e.target.value) || 100))}
-              disabled={isLocked}
-            />
-            <button onClick={() => setBet((v) => Math.min(balance, v + 100))} disabled={isLocked}>
-              +
-            </button>
+          {/* 14-Slot Bead Road Bar */}
+          <div className="tx-road-bar" title="Lịch sử cầu Tài / Xỉu">
+            {Array.from({ length: 14 }).map((_, idx) => {
+              const item = historyList[13 - idx];
+              return (
+                <span
+                  key={idx}
+                  className={`road-dot ${
+                    item ? (item.result === 'TAI' ? 'tai' : 'xiu') : 'empty'
+                  }`}
+                  title={
+                    item
+                      ? `${item.dice.join('-')} = ${item.total} (${item.result})`
+                      : 'Chưa có dữ liệu'
+                  }
+                />
+              );
+            })}
           </div>
         </div>
 
-        <div className="quick-bets">
-          {[500, 1000, 2000, 5000].map((n) => (
-            <button key={n} onClick={() => setBet(Math.min(n, balance))} disabled={isLocked}>
-              {money(n)}
+        {/* Chip Denominations Row */}
+        <div className="tx-chip-strip">
+          {CHIPS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              className="tx-rect-chip"
+              onClick={() => addChip(c.value)}
+              disabled={isLocked}
+              title={`Cộng thêm ${money(c.value)} điểm`}
+            >
+              +{c.label}
             </button>
           ))}
         </div>
 
-        <button
-          className="roll-button"
-          onClick={play}
-          disabled={
-            authLoading ||
-            (currentUser && (isLocked || accountStatus === 'LOCKED' || bet > balance || balance < 100))
-          }
-        >
-          {authLoading
-            ? 'ĐANG KIỂM TRA PHIÊN...'
-            : !currentUser
-              ? '✦  ĐĂNG NHẬP ĐỂ CHƠI'
-              : accountStatus === 'LOCKED'
-                ? 'TÀI KHOẢN ĐÃ BỊ KHÓA'
-                : phase === 'shaking'
-                  ? 'ĐANG LẮC XÚC XẮC...'
-                  : phase === 'ready'
-                    ? 'KÉO BÁT RA ĐỂ XEM KẾT QUẢ'
-                    : '✦  LẮC XÚC XẮC'}
-        </button>
+        {/* 3 Glossy Pill Action Buttons: ALL-IN | ĐẶT CƯỢC | HỦY */}
+        <div className="tx-action-pills">
+          <button
+            type="button"
+            className="pill-btn pill-allin"
+            onClick={handleAllIn}
+            disabled={isLocked || !currentUser || balance < 100}
+          >
+            ALL-IN
+          </button>
+
+          <button
+            type="button"
+            className="pill-btn pill-bet"
+            onClick={play}
+            disabled={
+              authLoading ||
+              (currentUser && (isLocked || accountStatus === 'LOCKED' || balance < 100))
+            }
+          >
+            {authLoading
+              ? 'ĐANG TẢI...'
+              : !currentUser
+                ? 'ĐĂNG NHẬP'
+                : accountStatus === 'LOCKED'
+                  ? 'ĐÃ KHÓA'
+                  : phase === 'shaking'
+                    ? 'ĐANG XÓC...'
+                    : phase === 'ready'
+                      ? 'KÉO NẮP NẶN'
+                      : 'ĐẶT CƯỢC'}
+          </button>
+
+          <button
+            type="button"
+            className="pill-btn pill-cancel"
+            onClick={handleCancelBet}
+            disabled={isLocked || bet === 0}
+          >
+            HỦY
+          </button>
+        </div>
 
         <p className="status">{message}</p>
       </section>
@@ -432,7 +560,7 @@ export default function Home() {
       <section className="history">
         <div>
           <span className="eyebrow">KẾT QUẢ MỚI NHẤT</span>
-          <h2>Lịch sử phiên</h2>
+          <h2>Lịch sử phiên vừa chơi</h2>
         </div>
         {round ? (
           <div className="history-item">
@@ -448,7 +576,8 @@ export default function Home() {
       </section>
 
       <footer>
-        GOLDEN LUCK © 2026 <span>Chỉ sử dụng điểm ảo · Không có giá trị quy đổi thành tiền</span>
+        GOLDEN LUCK © 2026{' '}
+        <span>Chỉ sử dụng điểm ảo · Không có giá trị quy đổi thành tiền</span>
       </footer>
     </main>
   );
