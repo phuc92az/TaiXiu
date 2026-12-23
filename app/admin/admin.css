@@ -1,0 +1,358 @@
+.admin-shell {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 20px 24px 48px;
+}
+
+.admin-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #ffffff1a;
+}
+
+.admin-title h1 {
+  font-size: 26px;
+  letter-spacing: 2px;
+  margin: 4px 0 0;
+}
+
+.admin-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-btn {
+  border: 1px solid #ffffff26;
+  background: #ffffff0c;
+  color: #fff;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font: 600 12px 'Be Vietnam Pro', sans-serif;
+  cursor: pointer;
+  text-decoration: none;
+  transition: 0.18s;
+}
+
+.admin-btn:hover {
+  background: #ffffff18;
+}
+
+.admin-btn.gold {
+  background: linear-gradient(100deg, #a76e27, #f1cf82);
+  color: #24170b;
+  border-color: transparent;
+  font-weight: 800;
+}
+
+.admin-btn.danger {
+  border-color: #e06b6766;
+  background: #8c242944;
+  color: #ffb8b5;
+}
+
+.admin-btn.success {
+  border-color: #6bce8d66;
+  background: #1d573455;
+  color: #a9f5c2;
+}
+
+.admin-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 20px 0;
+}
+
+.admin-tab {
+  background: #ffffff08;
+  border: 1px solid #ffffff18;
+  color: var(--muted);
+  padding: 10px 14px;
+  border-radius: 10px;
+  font: 600 12px 'Be Vietnam Pro', sans-serif;
+  cursor: pointer;
+  transition: 0.18s;
+}
+
+.admin-tab.active {
+  background: linear-gradient(135deg, #3a2716, #241913);
+  border-color: var(--gold);
+  color: var(--gold2);
+}
+
+.admin-banner {
+  margin-bottom: 16px;
+  padding: 11px 15px;
+  border-radius: 10px;
+  background: #e8bd671a;
+  border: 1px solid #e8bd6755;
+  color: var(--gold2);
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.kpi-card {
+  background: linear-gradient(145deg, #221b1c, #171314);
+  border: 1px solid #ffffff1a;
+  border-radius: 16px;
+  padding: 16px 18px;
+}
+
+.kpi-card span {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  color: var(--muted);
+}
+
+.kpi-card strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 24px;
+  color: var(--gold2);
+}
+
+.kpi-card small {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  color: #b7aaa0;
+}
+
+.panel-card {
+  background: linear-gradient(145deg, #221b1c, #171314);
+  border: 1px solid #d4a64c38;
+  border-radius: 18px;
+  padding: 20px;
+  margin-bottom: 18px;
+}
+
+.panel-card h2 {
+  margin: 0 0 14px;
+  font-size: 17px;
+  color: var(--gold2);
+}
+
+.ratio-bar {
+  height: 16px;
+  border-radius: 999px;
+  background: #245a70;
+  overflow: hidden;
+  display: flex;
+  margin: 10px 0 8px;
+}
+
+.ratio-tai {
+  background: linear-gradient(90deg, #b83237, #e06b67);
+  height: 100%;
+}
+
+.ratio-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #d8c9b0;
+}
+
+.form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+}
+
+.field input,
+.field select {
+  background: #100e10;
+  border: 1px solid #ffffff26;
+  color: #fff;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font: 500 13px 'Be Vietnam Pro', sans-serif;
+  outline: none;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.admin-table th,
+.admin-table td {
+  text-align: left;
+  padding: 11px 10px;
+  border-bottom: 1px solid #ffffff12;
+  white-space: nowrap;
+}
+
+.admin-table th {
+  font-size: 10px;
+  letter-spacing: 1.4px;
+  color: var(--muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.badge.active,
+.badge.random {
+  background: #1f5c3a55;
+  color: #93f0b6;
+  border: 1px solid #6bce8d44;
+}
+
+.badge.locked,
+.badge.tai {
+  background: #8c242955;
+  color: #ffb0ac;
+  border: 1px solid #e06b6744;
+}
+
+.badge.xiu {
+  background: #245a7066;
+  color: #98e0f7;
+  border: 1px solid #65b8d144;
+}
+
+.badge.intervened {
+  background: #a76e2755;
+  color: #ffe5a5;
+  border: 1px solid #e8bd6766;
+}
+
+.badge.test {
+  background: #5b378255;
+  color: #dcb8ff;
+  border: 1px solid #a87be055;
+}
+
+.dice-inline {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.dice-chip {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #f5efe6;
+  color: #24170b;
+  font-weight: 800;
+  font-size: 12px;
+  display: inline-grid;
+  place-items: center;
+}
+
+.dice-chip.red {
+  color: #b42228;
+}
+
+.inline-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mini-btn {
+  border: 1px solid #ffffff24;
+  background: #ffffff0e;
+  color: #fff;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font: 600 11px 'Be Vietnam Pro', sans-serif;
+  cursor: pointer;
+}
+
+.mini-btn:hover {
+  background: #ffffff1f;
+}
+
+.mini-btn.gold {
+  border-color: #e8bd6766;
+  color: var(--gold2);
+}
+
+.mini-btn.danger {
+  border-color: #e06b6755;
+  color: #ffb0ac;
+}
+
+.intervention-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.mode-option {
+  border: 1px solid #ffffff20;
+  background: #ffffff08;
+  border-radius: 12px;
+  padding: 14px;
+  text-align: left;
+  color: #fff;
+  cursor: pointer;
+  transition: 0.18s;
+}
+
+.mode-option.selected {
+  border-color: var(--gold);
+  background: #e8bd671a;
+  box-shadow: 0 0 18px #e8bd6722;
+}
+
+.mode-option strong {
+  display: block;
+  font-size: 14px;
+  color: var(--gold2);
+}
+
+.mode-option small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.two-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
