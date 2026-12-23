@@ -126,6 +126,8 @@ export default function AdminPage() {
     setAdminUser(null);
     setLoginPassword('');
     setLoginError('');
+    router.push('/login');
+    router.refresh();
   }
 
   async function handleAdminLogin(e) {
