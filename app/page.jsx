@@ -72,10 +72,12 @@ export default function Home() {
   const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
   const [showRules, setShowRules] = useState(false);
+  const [musicOn, setMusicOn] = useState(true);
   const [message, setMessage] = useState('Đang chuẩn bị bàn chơi...');
 
   const dragStartRef = useRef(null);
   const confirmedBetRef = useRef(null);
+  const audioRef = useRef(null);
 
   useEffect(() => {
     confirmedBetRef.current = confirmedBet;
@@ -132,6 +134,42 @@ export default function Home() {
       cancelled = true;
     };
   }, [router, startNewRound]);
+
+  // Background music: auto-start on first user interaction if browser blocks autoplay
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.volume = 0.35;
+
+    if (!musicOn) {
+      audio.pause();
+      return;
+    }
+
+    const tryPlay = () => {
+      audio.play().catch(() => {});
+    };
+
+    tryPlay();
+    window.addEventListener('pointerdown', tryPlay, { once: true });
+    return () => window.removeEventListener('pointerdown', tryPlay);
+  }, [musicOn]);
+
+  function toggleMusic() {
+    const audio = audioRef.current;
+    setMusicOn((prev) => {
+      const next = !prev;
+      if (audio) {
+        if (next) {
+          audio.volume = 0.35;
+          audio.play().catch(() => {});
+        } else {
+          audio.pause();
+        }
+      }
+      return next;
+    });
+  }
 
   // Phase 1: Auto shake for 1.25s -> enter 30s betting countdown
   useEffect(() => {
@@ -376,6 +414,12 @@ export default function Home() {
 
   return (
     <main className="shell">
+      <audio
+        ref={audioRef}
+        src="/audio/nhaccasino_thuatien.mp3"
+        loop
+        preload="auto"
+      />
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark">骰</span>
@@ -386,6 +430,15 @@ export default function Home() {
         </div>
 
         <div className="topbar-right">
+          <button
+            type="button"
+            className="admin-link"
+            onClick={toggleMusic}
+            style={{ cursor: 'pointer' }}
+            title={musicOn ? 'Tắt nhạc nền' : 'Bật nhạc nền'}
+          >
+            {musicOn ? '🔊 NHẠC' : '🔇 TẮT NHẠC'}
+          </button>
           {currentUser ? (
             <>
               <div className="player-tag">
