@@ -17,6 +17,7 @@ const TABS = [
   { id: 'history', label: '5. Lịch sử xúc xắc' },
   { id: 'test', label: '6. Chế độ kiểm thử' },
   { id: 'logs', label: '7. Nhật ký Admin' },
+  { id: 'revenue', label: '8. Doanh thu' },
 ];
 
 export default function AdminPage() {
@@ -40,6 +41,8 @@ export default function AdminPage() {
   const [roundFilterMode, setRoundFilterMode] = useState('ALL');
   const [roundFilterResult, setRoundFilterResult] = useState('ALL');
   const [logs, setLogs] = useState([]);
+  const [revenueData, setRevenueData] = useState(null);
+  const [revenueDays, setRevenueDays] = useState(14);
   const [config, setConfig] = useState({
     nextOutcomeType: 'RANDOM',
     forcedDice: [6, 6, 5],
@@ -67,19 +70,21 @@ export default function AdminPage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [ovRes, plRes, rdRes, lgRes] = await Promise.all([
+      const [ovRes, plRes, rdRes, lgRes, rvRes] = await Promise.all([
         fetch('/api/admin/overview'),
         fetch(`/api/admin/players?q=${encodeURIComponent(searchQ)}`),
         fetch(
           `/api/admin/rounds?mode=${roundFilterMode}&result=${roundFilterResult}&limit=80`
         ),
         fetch('/api/admin/logs'),
+        fetch(`/api/admin/revenue?days=${revenueDays}`),
       ]);
-      const [ov, pl, rd, lg] = await Promise.all([
+      const [ov, pl, rd, lg, rv] = await Promise.all([
         ovRes.json(),
         plRes.json(),
         rdRes.json(),
         lgRes.json(),
+        rvRes.json(),
       ]);
 
       if (ov.success) {
@@ -94,12 +99,13 @@ export default function AdminPage() {
       }
       if (rd.success) setRounds(rd.rounds);
       if (lg.success) setLogs(lg.logs);
+      if (rv.success) setRevenueData(rv);
     } catch {
       setNotice('Không thể tải dữ liệu quản trị.');
     } finally {
       setLoading(false);
     }
-  }, [searchQ, roundFilterMode, roundFilterResult, selectedPlayerId]);
+  }, [searchQ, roundFilterMode, roundFilterResult, selectedPlayerId, revenueDays]);
 
   useEffect(() => {
     fetch('/api/auth/me')
@@ -1123,6 +1129,155 @@ export default function AdminPage() {
             </table>
           </div>
         </div>
+      )}
+
+      {/* 8. DOANH THU */}
+      {tab === 'revenue' && (
+        <>
+          <div className="kpi-grid">
+            <div className="kpi-card">
+              <span>DOANH THU NẠP SEPAY (TỔNG)</span>
+              <strong>{money(revenueData?.summary?.totalTopupVND)} đ</strong>
+              <small>{money(revenueData?.summary?.totalTopupCount)} giao dịch thành công</small>
+            </div>
+            <div className="kpi-card">
+              <span>DOANH THU NẠP HÔM NAY</span>
+              <strong>{money(revenueData?.summary?.todayTopupVND)} đ</strong>
+              <small>{money(revenueData?.summary?.todayTopupCount)} giao dịch hôm nay</small>
+            </div>
+            <div className="kpi-card">
+              <span>LỢI NHUẬN NHÀ CÁI (TỔNG)</span>
+              <strong
+                style={{
+                  color:
+                    (revenueData?.summary?.houseProfit || 0) >= 0 ? '#85d6a2' : '#ff8c89',
+                }}
+              >
+                {(revenueData?.summary?.houseProfit || 0) >= 0 ? '+' : ''}
+                {money(revenueData?.summary?.houseProfit)} điểm
+              </strong>
+              <small>
+                Cược: {money(revenueData?.summary?.totalBetVolume)} · Trả:{' '}
+                {money(revenueData?.summary?.totalPayoutVolume)}
+              </small>
+            </div>
+            <div className="kpi-card">
+              <span>LỢI NHUẬN HÔM NAY</span>
+              <strong
+                style={{
+                  color:
+                    (revenueData?.summary?.todayHouseProfit || 0) >= 0 ? '#85d6a2' : '#ff8c89',
+                }}
+              >
+                {(revenueData?.summary?.todayHouseProfit || 0) >= 0 ? '+' : ''}
+                {money(revenueData?.summary?.todayHouseProfit)} điểm
+              </strong>
+              <small>
+                Cược: {money(revenueData?.summary?.todayBetVolume)} · Trả:{' '}
+                {money(revenueData?.summary?.todayPayoutVolume)}
+              </small>
+            </div>
+          </div>
+
+          <div className="panel-card">
+            <div className="form-row" style={{ justifyContent: 'space-between' }}>
+              <h2 style={{ margin: 0 }}>Thống kê doanh thu theo ngày</h2>
+              <div className="inline-actions">
+                {[7, 14, 30].map((d) => (
+                  <button
+                    key={d}
+                    type="button"
+                    className={`mini-btn ${revenueDays === d ? 'gold' : ''}`}
+                    onClick={() => setRevenueDays(d)}
+                  >
+                    {d} ngày
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Ngày</th>
+                    <th>Tiền nạp SePay</th>
+                    <th>Số đơn nạp</th>
+                    <th>Tổng cược</th>
+                    <th>Trả thưởng</th>
+                    <th>Lợi nhuận nhà cái</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(revenueData?.dailySeries || [])
+                    .slice()
+                    .reverse()
+                    .map((row) => (
+                      <tr key={row.date}>
+                        <td>
+                          <b>{row.date}</b>
+                        </td>
+                        <td style={{ color: 'var(--gold2)' }}>{money(row.topupAmount)} đ</td>
+                        <td>{money(row.topupCount)}</td>
+                        <td>{money(row.betVolume)}</td>
+                        <td>{money(row.payoutVolume)}</td>
+                        <td
+                          style={{
+                            color: row.houseProfit >= 0 ? '#85d6a2' : '#ff8c89',
+                            fontWeight: 700,
+                          }}
+                        >
+                          {row.houseProfit >= 0 ? '+' : ''}
+                          {money(row.houseProfit)}
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="panel-card">
+            <h2>Giao dịch nạp SePay gần đây ({revenueData?.recentTopups?.length || 0})</h2>
+            <div className="table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Thời gian</th>
+                    <th>Tài khoản</th>
+                    <th>Số tiền (VNĐ)</th>
+                    <th>Điểm cộng</th>
+                    <th>Ngân hàng / Mã GD</th>
+                    <th>Nội dung CK</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(revenueData?.recentTopups || []).length === 0 ? (
+                    <tr>
+                      <td colSpan={6} style={{ color: 'var(--muted)' }}>
+                        Chưa có giao dịch nạp SePay nào.
+                      </td>
+                    </tr>
+                  ) : (
+                    revenueData.recentTopups.map((tx) => (
+                      <tr key={tx.id}>
+                        <td>{fmtTime(tx.createdAt)}</td>
+                        <td>
+                          <b>{tx.username}</b>
+                        </td>
+                        <td style={{ color: 'var(--gold2)' }}>{money(tx.amount)} đ</td>
+                        <td style={{ color: '#85d6a2' }}>+{money(tx.pointsAdded)} điểm</td>
+                        <td>
+                          {tx.gateway || 'Bank'} · {tx.referenceCode || tx.sepayId}
+                        </td>
+                        <td style={{ whiteSpace: 'normal' }}>{tx.content}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
       )}
     </main>
   );

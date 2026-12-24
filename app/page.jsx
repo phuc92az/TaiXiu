@@ -73,11 +73,23 @@ export default function Home() {
   const [isDragging, setIsDragging] = useState(false);
   const [showRules, setShowRules] = useState(false);
   const [musicOn, setMusicOn] = useState(true);
+  const [topupOpen, setTopupOpen] = useState(false);
+  const [topupAmount, setTopupAmount] = useState(10000);
+  const [topupInput, setTopupInput] = useState('10000');
+  const [topupInfo, setTopupInfo] = useState(null);
+  const [activeTransferContent, setActiveTransferContent] = useState('');
+  const [topupLoading, setTopupLoading] = useState(false);
+  const [topupNotice, setTopupNotice] = useState('');
   const [message, setMessage] = useState('Đang chuẩn bị bàn chơi...');
 
   const dragStartRef = useRef(null);
   const confirmedBetRef = useRef(null);
   const audioRef = useRef(null);
+  const balanceRef = useRef(balance);
+
+  useEffect(() => {
+    balanceRef.current = balance;
+  }, [balance]);
 
   useEffect(() => {
     confirmedBetRef.current = confirmedBet;
@@ -170,6 +182,45 @@ export default function Home() {
       return next;
     });
   }
+
+  const fetchTopupInfo = useCallback(async (silent = false, forceNewCode = false) => {
+    if (!silent) setTopupLoading(true);
+    try {
+      const res = await fetch('/api/payment/vietqr');
+      const data = await res.json();
+      if (data.success) {
+        setTopupInfo(data);
+        setActiveTransferContent((prev) =>
+          forceNewCode || !prev ? data.transferContent : prev
+        );
+        if (typeof data.balance === 'number' && data.balance > balanceRef.current) {
+          const gained = data.balance - balanceRef.current;
+          setBalance(data.balance);
+          setActiveTransferContent(data.transferContent);
+          setTopupNotice(`Thanh toán thành công! Đã cộng +${money(gained)} điểm vào tài khoản.`);
+          setMessage(`Nạp điểm thành công: +${money(gained)} điểm!`);
+        } else if (typeof data.balance === 'number') {
+          setBalance(data.balance);
+        }
+      }
+    } catch {
+      if (!silent) setTopupNotice('Không thể tải thông tin VietQR.');
+    } finally {
+      if (!silent) setTopupLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!topupOpen) {
+      setActiveTransferContent('');
+      return;
+    }
+    fetchTopupInfo(false, true);
+    const interval = setInterval(() => {
+      fetchTopupInfo(true, false);
+    }, 4000);
+    return () => clearInterval(interval);
+  }, [topupOpen, fetchTopupInfo]);
 
   // Phase 1: Auto shake for 1.25s -> enter 30s betting countdown
   useEffect(() => {
@@ -449,6 +500,17 @@ export default function Home() {
                 <span>SỐ DƯ ĐIỂM ẢO</span>
                 <strong>◈ {money(balance)}</strong>
               </div>
+              <button
+                type="button"
+                className="admin-link topup-btn"
+                onClick={() => {
+                  setTopupNotice('');
+                  setTopupOpen(true);
+                }}
+                style={{ cursor: 'pointer' }}
+              >
+                + NẠP ĐIỂM
+              </button>
               <button
                 type="button"
                 className="admin-link"
@@ -794,6 +856,171 @@ export default function Home() {
         GOLDEN LUCK © 2026{' '}
         <span>Chỉ sử dụng điểm ảo · Không có giá trị quy đổi thành tiền</span>
       </footer>
+
+      {topupOpen && (
+        <div className="modal-backdrop" onClick={() => setTopupOpen(false)}>
+          <div className="topup-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="topup-head">
+              <div>
+                <div className="eyebrow">✦ SEPAY · VIETQR TỰ ĐỘNG ✦</div>
+                <h2>NẠP ĐIỂM QUA CHUYỂN KHOẢN</h2>
+              </div>
+              <button
+                type="button"
+                className="tx-circle-btn"
+                onClick={() => setTopupOpen(false)}
+                aria-label="Đóng"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="topup-rate">
+              Tỷ lệ quy đổi: <b>1 đồng = 1 điểm</b> (1.000đ = 1.000 điểm)
+            </div>
+
+            <div className="topup-presets">
+              {[10000, 20000, 50000, 100000, 500000, 1000000].map((amt) => (
+                <button
+                  key={amt}
+                  type="button"
+                  className={`tx-rect-chip ${topupAmount === amt ? 'active-chip' : ''}`}
+                  onClick={() => {
+                    setTopupAmount(amt);
+                    setTopupInput(String(amt));
+                  }}
+                >
+                  {money(amt)}đ
+                </button>
+              ))}
+            </div>
+
+            <div className="topup-custom">
+              <label htmlFor="topup-amt">SỐ TIỀN NẠP (VNĐ) = SỐ ĐIỂM NHẬN</label>
+              <input
+                id="topup-amt"
+                type="text"
+                inputMode="numeric"
+                placeholder="Nhập số tiền (tối thiểu 1.000đ)"
+                value={topupInput}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, '');
+                  setTopupInput(digits);
+                  const num = Number(digits);
+                  if (num >= 1000) {
+                    setTopupAmount(num);
+                  }
+                }}
+                onBlur={() => {
+                  const num = Number(topupInput);
+                  const normalized = num >= 1000 ? num : 1000;
+                  setTopupAmount(normalized);
+                  setTopupInput(String(normalized));
+                }}
+              />
+            </div>
+
+            {topupNotice && <div className="topup-success">{topupNotice}</div>}
+
+            {topupLoading && !topupInfo ? (
+              <p className="status">Đang tải mã VietQR...</p>
+            ) : topupInfo && !topupInfo.configured ? (
+              <div className="topup-warning">
+                Chưa cấu hình tài khoản ngân hàng nhận tiền trong biến môi trường (
+                <code>SEPAY_BANK_CODE</code>, <code>SEPAY_ACCOUNT_NUMBER</code>,{' '}
+                <code>SEPAY_ACCOUNT_NAME</code>). Hãy điền vào <code>.env.local</code> và Vercel rồi
+                tải lại.
+              </div>
+            ) : topupInfo?.configured ? (
+              <div className="topup-qr-grid">
+                <div className="topup-qr-box">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`https://img.vietqr.io/image/${encodeURIComponent(
+                      topupInfo.bank.bankCode
+                    )}-${encodeURIComponent(
+                      topupInfo.bank.accountNumber
+                    )}-compact2.png?amount=${topupAmount}&addInfo=${encodeURIComponent(
+                      activeTransferContent || topupInfo.transferContent
+                    )}&accountName=${encodeURIComponent(topupInfo.bank.accountName || '')}`}
+                    alt="Mã QR chuyển khoản VietQR"
+                  />
+                </div>
+                <div className="topup-bank-info">
+                  <div>
+                    <span>NGÂN HÀNG</span>
+                    <strong>{topupInfo.bank.bankCode}</strong>
+                  </div>
+                  <div>
+                    <span>SỐ TÀI KHOẢN</span>
+                    <strong>{topupInfo.bank.accountNumber}</strong>
+                  </div>
+                  {topupInfo.bank.accountName && (
+                    <div>
+                      <span>CHỦ TÀI KHOẢN</span>
+                      <strong>{topupInfo.bank.accountName}</strong>
+                    </div>
+                  )}
+                  <div>
+                    <span>SỐ TIỀN / ĐIỂM NHẬN</span>
+                    <strong>
+                      {money(topupAmount)}đ → +{money(topupAmount)} điểm
+                    </strong>
+                  </div>
+                  <div>
+                    <span>NỘI DUNG CHUYỂN KHOẢN (BẮT BUỘC)</span>
+                    <div className="copy-row">
+                      <code>{activeTransferContent || topupInfo.transferContent}</code>
+                      <button
+                        type="button"
+                        className="mini-copy"
+                        onClick={() => {
+                          const codeText = activeTransferContent || topupInfo.transferContent;
+                          navigator.clipboard?.writeText(codeText);
+                          setTopupNotice(`Đã copy nội dung: ${codeText}`);
+                        }}
+                      >
+                        Copy
+                      </button>
+                      <button
+                        type="button"
+                        className="mini-copy"
+                        onClick={() => fetchTopupInfo(false, true)}
+                        title="Tạo mã giao dịch mới"
+                      >
+                        Mã mới
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="pill-btn pill-bet"
+                    style={{ width: '100%', minWidth: 0, padding: '10px 14px', fontSize: 13 }}
+                    onClick={() => fetchTopupInfo(false, false)}
+                  >
+                    ↻ KIỂM TRA GIAO DỊCH
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {topupInfo?.transactions?.length > 0 && (
+              <div className="topup-history">
+                <h4>Lịch sử nạp gần đây</h4>
+                <div className="topup-history-list">
+                  {topupInfo.transactions.slice(0, 5).map((tx) => (
+                    <div key={tx.id} className="topup-tx-row">
+                      <span>{money(tx.amount)}đ</span>
+                      <b>+{money(tx.pointsAdded)} điểm</b>
+                      <small>{tx.gateway || 'Bank'}</small>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }

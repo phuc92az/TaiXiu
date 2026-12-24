@@ -4,6 +4,7 @@ import Player from '@/models/Player';
 import GameRound from '@/models/GameRound';
 import GameConfig from '@/models/GameConfig';
 import AdminLog from '@/models/AdminLog';
+import TopupTransaction from '@/models/TopupTransaction';
 import { requireAdmin } from '@/lib/auth';
 
 export const runtime = 'nodejs';
@@ -28,6 +29,7 @@ export async function GET() {
       recentRounds,
       recentLogs,
       configDoc,
+      topupAgg,
     ] = await Promise.all([
       Player.countDocuments(),
       Player.countDocuments({ status: 'LOCKED' }),
@@ -43,6 +45,10 @@ export async function GET() {
       GameRound.find().sort({ createdAt: -1 }).limit(8).lean(),
       AdminLog.find().sort({ createdAt: -1 }).limit(8).lean(),
       GameConfig.findOne({ key: 'GLOBAL' }).lean(),
+      TopupTransaction.aggregate([
+        { $match: { status: 'CREDITED' } },
+        { $group: { _id: null, total: { $sum: '$amount' }, count: { $sum: 1 } } },
+      ]),
     ]);
 
     return NextResponse.json({
@@ -59,6 +65,8 @@ export async function GET() {
         testRounds,
         totalBetVolume: volumeAgg[0]?.totalBet || 0,
         totalPayoutVolume: volumeAgg[0]?.totalPayout || 0,
+        totalTopupVND: topupAgg[0]?.total || 0,
+        totalTopupCount: topupAgg[0]?.count || 0,
       },
       config: configDoc || {
         key: 'GLOBAL',

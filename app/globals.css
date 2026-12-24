@@ -104,6 +104,18 @@ body {
   background: #e8bd6726;
 }
 
+.topup-btn {
+  background: linear-gradient(100deg, #a76e27, #f1cf82);
+  color: #24170b;
+  border-color: transparent;
+  font-weight: 900;
+}
+
+.topup-btn:hover {
+  filter: brightness(1.08);
+  background: linear-gradient(100deg, #a76e27, #f1cf82);
+}
+
 .wallet {
   text-align: right;
   background: #ffffff0a;
@@ -816,6 +828,222 @@ footer {
 
 footer span {
   letter-spacing: 0;
+}
+
+/* VietQR Top-up Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: #000000bb;
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  z-index: 50;
+}
+
+.topup-modal {
+  width: 100%;
+  max-width: 620px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: linear-gradient(160deg, #271b16, #140d0a);
+  border: 2px solid #d4a64c;
+  border-radius: 22px;
+  padding: 20px 22px;
+  box-shadow: 0 24px 80px #000e;
+}
+
+.topup-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.topup-head h2 {
+  margin: 4px 0 0;
+  font-size: 20px;
+  color: var(--gold2);
+}
+
+.topup-rate {
+  margin-top: 10px;
+  background: #e8bd6718;
+  border: 1px solid #e8bd6744;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: #ffe5a5;
+}
+
+.topup-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.tx-rect-chip.active-chip {
+  background: linear-gradient(180deg, #f3cd74, #b57a22);
+  color: #24170b;
+  border-color: #fff2cc;
+}
+
+.topup-custom {
+  margin-top: 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.topup-custom label {
+  font-size: 10px;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+}
+
+.topup-custom input {
+  background: #100e10;
+  border: 1px solid #e8bd6755;
+  color: #fff;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font: 700 15px 'Be Vietnam Pro', sans-serif;
+  outline: none;
+}
+
+.topup-success {
+  margin-top: 12px;
+  background: #1d573477;
+  border: 1px solid #6bce8d88;
+  color: #b4f7ca;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.topup-warning {
+  margin-top: 14px;
+  background: #8c242955;
+  border: 1px solid #e06b6766;
+  color: #ffd0cd;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.topup-qr-grid {
+  margin-top: 14px;
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 16px;
+  align-items: center;
+}
+
+.topup-qr-box {
+  background: #fff;
+  border-radius: 14px;
+  padding: 8px;
+  display: grid;
+  place-items: center;
+}
+
+.topup-qr-box img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+}
+
+.topup-bank-info {
+  display: grid;
+  gap: 10px;
+}
+
+.topup-bank-info span {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 1.2px;
+  color: var(--muted);
+}
+
+.topup-bank-info strong {
+  font-size: 14px;
+  color: var(--gold2);
+}
+
+.copy-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+}
+
+.copy-row code {
+  background: #100e10;
+  border: 1px solid #e8bd6766;
+  color: #fff;
+  padding: 6px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.mini-copy {
+  border: 1px solid #e8bd6766;
+  background: #e8bd6722;
+  color: var(--gold2);
+  padding: 6px 10px;
+  border-radius: 8px;
+  font: 700 11px 'Be Vietnam Pro', sans-serif;
+  cursor: pointer;
+}
+
+.topup-history {
+  margin-top: 16px;
+  border-top: 1px solid #ffffff1a;
+  padding-top: 12px;
+}
+
+.topup-history h4 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.topup-history-list {
+  display: grid;
+  gap: 6px;
+}
+
+.topup-tx-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #ffffff08;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.topup-tx-row b {
+  color: #85d6a2;
+}
+
+.topup-tx-row small {
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  .topup-qr-grid {
+    grid-template-columns: 1fr;
+  }
+  .topup-qr-box {
+    max-width: 220px;
+    margin: 0 auto;
+  }
 }
 
 @media (max-width: 740px) {
