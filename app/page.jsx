@@ -23,9 +23,11 @@ const CHIPS = [
   { value: 5000, label: '5K' },
   { value: 10000, label: '10K' },
   { value: 50000, label: '50K' },
+  { value: 100000, label: '100K' },
 ];
 
 const BETTING_SECONDS = 30;
+const PEEK_TIMEOUT_SECONDS = 5;
 const REVEAL_PAUSE_SECONDS = 5;
 
 function Die({ value, shaking, revealed, posClass }) {
@@ -104,6 +106,14 @@ export default function Home() {
           setCurrentUser(data.user);
           setBalance(data.user.balance);
           setAccountStatus(data.user.status);
+          fetch('/api/game/history')
+            .then((r) => r.json())
+            .then((hist) => {
+              if (!cancelled && hist.success && Array.isArray(hist.rounds)) {
+                setHistoryList(hist.rounds);
+              }
+            })
+            .catch(() => {});
           if (data.user.status === 'LOCKED') {
             setMessage('Tài khoản đang bị khóa bởi Admin.');
           } else {
@@ -169,8 +179,9 @@ export default function Home() {
           setPendingBalance(typeof data.balance === 'number' ? data.balance : null);
           setDragOffset({ x: 0, y: 0 });
           setIsDragging(false);
+          setCountdown(PEEK_TIMEOUT_SECONDS);
           setPhase('ready');
-          setMessage('Hết 30 giây! Giữ và kéo nắp che ra để nặn kết quả.');
+          setMessage('Hết 30 giây! Giữ và kéo nắp che ra để nặn (tự mở sau 10s).');
         })
         .catch((err) => {
           if (activeBet?.amount) {
@@ -189,6 +200,19 @@ export default function Home() {
     }, 1000);
     return () => clearTimeout(timer);
   }, [phase, countdown]);
+
+  // Phase 3: Auto-open lid after 10s if player doesn't drag it open
+  useEffect(() => {
+    if (phase !== 'ready' || isDragging) return;
+    if (countdown <= 0) {
+      openBowl();
+      return;
+    }
+    const timer = setTimeout(() => {
+      setCountdown((c) => c - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  });
 
   // Phase 4: After reveal, wait 5s then auto start next round
   useEffect(() => {
@@ -212,10 +236,11 @@ export default function Home() {
     router.push('/login');
   }
 
-  const canEditBet = phase === 'betting' && !confirmedBet && accountStatus !== 'LOCKED';
+  const isBettingOpen = phase === 'betting' && countdown > 5 && accountStatus !== 'LOCKED';
+  const canEditSide = isBettingOpen && !confirmedBet;
 
   function addChip(amount) {
-    if (!canEditBet) return;
+    if (!isBettingOpen) return;
     setBet((prev) => {
       const next = (prev || 0) + amount;
       return balance > 0 ? Math.min(balance, next) : next;
@@ -223,20 +248,20 @@ export default function Home() {
   }
 
   function handleAllIn() {
-    if (!canEditBet || balance < 100) return;
+    if (!isBettingOpen || balance < 100) return;
     setBet(balance);
     setMessage(`Đã chọn ALL-IN ${money(balance)} điểm. Bấm ĐẶT CƯỢC để chốt!`);
   }
 
   function handleCancelBet() {
-    if (phase !== 'betting') return;
-    if (confirmedBet) {
+    if (!isBettingOpen) return;
+    if (bet > 0) {
+      setBet(0);
+      setMessage('Đã xóa mức cược đang chọn.');
+    } else if (confirmedBet) {
       setBalance((v) => v + confirmedBet.amount);
       setConfirmedBet(null);
-      setMessage('Đã hủy cược phiên này và hoàn lại điểm.');
-    } else {
-      setBet(0);
-      setMessage('Đã xóa mức cược.');
+      setMessage('Đã hủy toàn bộ cược phiên này và hoàn lại điểm.');
     }
   }
 
@@ -245,9 +270,10 @@ export default function Home() {
       router.push('/login');
       return;
     }
-    if (phase !== 'betting' || confirmedBet || accountStatus === 'LOCKED') return;
+    if (!isBettingOpen) return;
+    const targetSide = confirmedBet ? confirmedBet.side : side;
     if (bet < 100) {
-      setMessage('Mức cược tối thiểu là 100 điểm.');
+      setMessage('Mức cược tối thiểu mỗi lần là 100 điểm.');
       return;
     }
     if (bet > balance) {
@@ -255,9 +281,11 @@ export default function Home() {
       return;
     }
     setBalance((v) => v - bet);
-    setConfirmedBet({ side, amount: bet });
+    const nextTotal = (confirmedBet?.amount || 0) + bet;
+    setConfirmedBet({ side: targetSide, amount: nextTotal });
+    setBet(0);
     setMessage(
-      `Đã đặt ${money(bet)} điểm vào cửa ${side === 'TAI' ? 'TÀI' : 'XỈU'}. Chờ hết giờ để nặn!`
+      `Đã đặt tổng ${money(nextTotal)} điểm vào cửa ${targetSide === 'TAI' ? 'TÀI' : 'XỈU'}. Có thể chọn chip để cược thêm trước khi còn 5s!`
     );
   }
 
@@ -336,19 +364,15 @@ export default function Home() {
         ? 'ready'
         : 'lifted';
 
+  const activeSide = confirmedBet ? confirmedBet.side : side;
+
   const displayedTai =
-    confirmedBet?.side === 'TAI'
-      ? confirmedBet.amount
-      : !confirmedBet && side === 'TAI'
-        ? bet
-        : 0;
+    (confirmedBet?.side === 'TAI' ? confirmedBet.amount : 0) +
+    (activeSide === 'TAI' && isBettingOpen ? bet : 0);
 
   const displayedXiu =
-    confirmedBet?.side === 'XIU'
-      ? confirmedBet.amount
-      : !confirmedBet && side === 'XIU'
-        ? bet
-        : 0;
+    (confirmedBet?.side === 'XIU' ? confirmedBet.amount : 0) +
+    (activeSide === 'XIU' && isBettingOpen ? bet : 0);
 
   return (
     <main className="shell">
@@ -357,7 +381,7 @@ export default function Home() {
           <span className="brand-mark">骰</span>
           <span>
             GOLDEN <b>LUCK</b>
-            <small>TAI XIU CASINO · VIRTUAL PLAY</small>
+            <small>Tài Xìu Casino - An phước</small>
           </span>
         </div>
 
@@ -425,7 +449,10 @@ export default function Home() {
               </div>
               <div
                 className={`tx-timer-pill ${
-                  phase === 'betting' && countdown <= 5 ? 'urgent' : ''
+                  (phase === 'betting' && countdown <= 5) ||
+                  (phase === 'ready' && countdown <= 3)
+                    ? 'urgent'
+                    : ''
                 }`}
               >
                 {phase === 'shaking'
@@ -435,7 +462,7 @@ export default function Home() {
                     : phase === 'resolving'
                       ? '...'
                       : phase === 'ready'
-                        ? 'NẶN'
+                        ? `${countdown}s`
                         : phase === 'revealed'
                           ? `${countdown}s`
                           : '—'}
@@ -447,9 +474,11 @@ export default function Home() {
                 {phase === 'shaking'
                   ? 'ĐANG XÓC'
                   : phase === 'betting'
-                    ? `ĐẶT CƯỢC (${countdown}s)`
+                    ? countdown <= 5
+                      ? `KHÓA CƯỢC (${countdown}s)`
+                      : `ĐẶT CƯỢC (${countdown}s)`
                     : phase === 'ready'
-                      ? 'MỞ NẶN BÁT'
+                      ? `MỞ NẶN (${countdown}s)`
                       : round
                         ? `${round.total} · ${round.result}`
                         : 'CHỜ ĐĂNG NHẬP'}
@@ -471,22 +500,20 @@ export default function Home() {
             {/* Left: TAI */}
             <div
               className={`tx-side-panel tai ${
-                (confirmedBet ? confirmedBet.side === 'TAI' : side === 'TAI') ? 'selected' : ''
+                activeSide === 'TAI' ? 'selected' : ''
               } ${phase === 'revealed' && round?.result === 'TAI' ? 'winner' : ''}`}
-              onClick={() => canEditBet && setSide('TAI')}
+              onClick={() => canEditSide && setSide('TAI')}
             >
               <div className="tx-side-meta">11 – 17 ĐIỂM</div>
               <div className="tx-side-title tai-text">TÀI</div>
               <div className="tx-side-amount">◈ {money(displayedTai)}</div>
               <button
                 type="button"
-                className={`tx-side-btn ${
-                  (confirmedBet ? confirmedBet.side === 'TAI' : side === 'TAI') ? 'active' : ''
-                }`}
-                disabled={!canEditBet}
+                className={`tx-side-btn ${activeSide === 'TAI' ? 'active' : ''}`}
+                disabled={!canEditSide}
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (canEditBet) setSide('TAI');
+                  if (canEditSide) setSide('TAI');
                 }}
               >
                 {confirmedBet?.side === 'TAI'
@@ -559,22 +586,20 @@ export default function Home() {
             {/* Right: XIU */}
             <div
               className={`tx-side-panel xiu ${
-                (confirmedBet ? confirmedBet.side === 'XIU' : side === 'XIU') ? 'selected' : ''
+                activeSide === 'XIU' ? 'selected' : ''
               } ${phase === 'revealed' && round?.result === 'XIU' ? 'winner' : ''}`}
-              onClick={() => canEditBet && setSide('XIU')}
+              onClick={() => canEditSide && setSide('XIU')}
             >
               <div className="tx-side-meta">4 – 10 ĐIỂM</div>
               <div className="tx-side-title xiu-text">XỈU</div>
               <div className="tx-side-amount">◈ {money(displayedXiu)}</div>
               <button
                 type="button"
-                className={`tx-side-btn ${
-                  (confirmedBet ? confirmedBet.side === 'XIU' : side === 'XIU') ? 'active' : ''
-                }`}
-                disabled={!canEditBet}
+                className={`tx-side-btn ${activeSide === 'XIU' ? 'active' : ''}`}
+                disabled={!canEditSide}
                 onClick={(e) => {
                   e.stopPropagation();
-                  if (canEditBet) setSide('XIU');
+                  if (canEditSide) setSide('XIU');
                 }}
               >
                 {confirmedBet?.side === 'XIU'
@@ -615,7 +640,7 @@ export default function Home() {
               type="button"
               className="tx-rect-chip"
               onClick={() => addChip(c.value)}
-              disabled={!canEditBet}
+              disabled={!isBettingOpen}
               title={`Cộng thêm ${money(c.value)} điểm`}
             >
               +{c.label}
@@ -629,7 +654,7 @@ export default function Home() {
             type="button"
             className="pill-btn pill-allin"
             onClick={handleAllIn}
-            disabled={!canEditBet || !currentUser || balance < 100}
+            disabled={!isBettingOpen || !currentUser || balance < 100}
           >
             ALL-IN
           </button>
@@ -649,7 +674,7 @@ export default function Home() {
               onClick={handlePlaceBet}
               disabled={
                 authLoading ||
-                (currentUser && (phase !== 'betting' || !!confirmedBet || accountStatus === 'LOCKED'))
+                (currentUser && (!isBettingOpen || bet < 100))
               }
             >
               {authLoading
@@ -658,13 +683,15 @@ export default function Home() {
                   ? 'ĐĂNG NHẬP'
                   : accountStatus === 'LOCKED'
                     ? 'ĐÃ KHÓA'
-                    : confirmedBet
-                      ? `ĐÃ CƯỢC (${countdown}s)`
-                      : phase === 'ready'
-                        ? 'KÉO NẮP NẶN'
-                        : phase === 'shaking'
-                          ? 'ĐANG XÓC...'
-                          : 'ĐẶT CƯỢC'}
+                    : phase === 'betting' && countdown <= 5
+                      ? `KHÓA CƯỢC (${countdown}s)`
+                      : confirmedBet
+                        ? `CƯỢC THÊM (${countdown}s)`
+                        : phase === 'ready'
+                          ? 'KÉO NẮP NẶN'
+                          : phase === 'shaking'
+                            ? 'ĐANG XÓC...'
+                            : 'ĐẶT CƯỢC'}
             </button>
           )}
 
@@ -672,7 +699,7 @@ export default function Home() {
             type="button"
             className="pill-btn pill-cancel"
             onClick={handleCancelBet}
-            disabled={phase !== 'betting' || (!confirmedBet && bet === 0)}
+            disabled={!isBettingOpen || (!confirmedBet && bet === 0)}
           >
             HỦY
           </button>
@@ -683,16 +710,27 @@ export default function Home() {
 
       <section className="history">
         <div>
-          <span className="eyebrow">KẾT QUẢ MỚI NHẤT</span>
-          <h2>Lịch sử phiên vừa chơi</h2>
+          <span className="eyebrow">KẾT QUẢ &amp; CƯỢC ĐÃ ĐẶT</span>
+          <h2>Lịch sử đặt cược ({historyList.length})</h2>
         </div>
-        {round ? (
-          <div className="history-item">
-            <b>#{round.id.slice(-6).toUpperCase()}</b>
-            <span>{round.dice.join(' · ')}</span>
-            <strong>
-              {round.total} — {round.result}
-            </strong>
+        {historyList.length > 0 ? (
+          <div style={{ display: 'grid', gap: 8 }}>
+            {historyList.map((item) => (
+              <div className="history-item" key={item.id}>
+                <b>#{item.id.slice(-6).toUpperCase()}</b>
+                <span>{item.dice.join(' · ')}</span>
+                <strong>
+                  {item.total} — {item.result}
+                </strong>
+                <span>
+                  {item.betAmount > 0
+                    ? `Đặt ${item.betSide === 'TAI' ? 'TÀI' : 'XỈU'} ${money(item.betAmount)} · ${
+                        item.payout > 0 ? `Thắng +${money(item.payout - item.betAmount)}` : 'Thua'
+                      }`
+                    : 'Chỉ xem'}
+                </span>
+              </div>
+            ))}
           </div>
         ) : (
           <p>Chưa có phiên chơi nào.</p>
