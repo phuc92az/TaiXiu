@@ -13,6 +13,12 @@ const GameConfigSchema = new mongoose.Schema(
       default: [6, 6, 5],
     },
     applyOnce: { type: Boolean, default: true },
+    baccaratOutcomeType: {
+      type: String,
+      enum: ['RANDOM', 'FORCE_PLAYER', 'FORCE_BANKER', 'FORCE_TIE'],
+      default: 'RANDOM',
+    },
+    baccaratApplyOnce: { type: Boolean, default: true },
     testMode: { type: Boolean, default: false },
     testDice: {
       type: [Number],

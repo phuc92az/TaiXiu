@@ -41,12 +41,15 @@ export default function AdminPage() {
   const [roundFilterMode, setRoundFilterMode] = useState('ALL');
   const [roundFilterResult, setRoundFilterResult] = useState('ALL');
   const [logs, setLogs] = useState([]);
+  const [baccaratRounds, setBaccaratRounds] = useState([]);
   const [revenueData, setRevenueData] = useState(null);
   const [revenueDays, setRevenueDays] = useState(14);
   const [config, setConfig] = useState({
     nextOutcomeType: 'RANDOM',
     forcedDice: [6, 6, 5],
     applyOnce: true,
+    baccaratOutcomeType: 'RANDOM',
+    baccaratApplyOnce: true,
     testMode: false,
     testDice: [1, 4, 6],
   });
@@ -70,7 +73,7 @@ export default function AdminPage() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [ovRes, plRes, rdRes, lgRes, rvRes] = await Promise.all([
+      const [ovRes, plRes, rdRes, lgRes, rvRes, bcRes] = await Promise.all([
         fetch('/api/admin/overview'),
         fetch(`/api/admin/players?q=${encodeURIComponent(searchQ)}`),
         fetch(
@@ -78,13 +81,15 @@ export default function AdminPage() {
         ),
         fetch('/api/admin/logs'),
         fetch(`/api/admin/revenue?days=${revenueDays}`),
+        fetch('/api/admin/baccarat'),
       ]);
-      const [ov, pl, rd, lg, rv] = await Promise.all([
+      const [ov, pl, rd, lg, rv, bc] = await Promise.all([
         ovRes.json(),
         plRes.json(),
         rdRes.json(),
         lgRes.json(),
         rvRes.json(),
+        bcRes.json(),
       ]);
 
       if (ov.success) {
@@ -100,6 +105,7 @@ export default function AdminPage() {
       if (rd.success) setRounds(rd.rounds);
       if (lg.success) setLogs(lg.logs);
       if (rv.success) setRevenueData(rv);
+      if (bc.success) setBaccaratRounds(bc.rounds);
     } catch {
       setNotice('Không thể tải dữ liệu quản trị.');
     } finally {
@@ -243,6 +249,15 @@ export default function AdminPage() {
     const data = await res.json();
     if (data.success) {
       setNotice('Đã xóa phiên chơi.');
+      loadAll();
+    }
+  }
+
+  async function deleteBaccaratRound(id) {
+    const res = await fetch(`/api/admin/baccarat?id=${id}`, { method: 'DELETE' });
+    const data = await res.json();
+    if (data.success) {
+      setNotice('Đã xóa ván Baccarat.');
       loadAll();
     }
   }
@@ -852,6 +867,128 @@ export default function AdminPage() {
                 />
                 Chỉ áp dụng cho <b>1 phiên tiếp theo</b> (sau đó tự quay về Ngẫu nhiên)
               </label>
+            </div>
+          </div>
+
+          <div className="panel-card">
+            <h2>Can thiệp kết quả phiên Baccarat</h2>
+            <div className="intervention-grid">
+              {[
+                {
+                  id: 'RANDOM',
+                  title: 'Ngẫu nhiên (Mặc định)',
+                  desc: 'Chia bài ngẫu nhiên từ bộ 52 lá chuẩn Baccarat',
+                },
+                {
+                  id: 'FORCE_PLAYER',
+                  title: 'Ép PLAYER thắng',
+                  desc: 'Ván Baccarat kế tiếp chắc chắn cửa Player thắng',
+                },
+                {
+                  id: 'FORCE_BANKER',
+                  title: 'Ép BANKER thắng',
+                  desc: 'Ván Baccarat kế tiếp chắc chắn cửa Banker thắng',
+                },
+                {
+                  id: 'FORCE_TIE',
+                  title: 'Ép TIE (Hòa)',
+                  desc: 'Ván Baccarat kế tiếp chắc chắn 2 bên bằng điểm (Hòa)',
+                },
+              ].map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`mode-option ${
+                    (config.baccaratOutcomeType || 'RANDOM') === opt.id ? 'selected' : ''
+                  }`}
+                  onClick={() => saveConfig({ baccaratOutcomeType: opt.id })}
+                >
+                  <strong>{opt.title}</strong>
+                  <small>{opt.desc}</small>
+                </button>
+              ))}
+            </div>
+
+            <div className="form-row" style={{ marginBottom: 0 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                <input
+                  type="checkbox"
+                  checked={config.baccaratApplyOnce !== false}
+                  onChange={(e) => saveConfig({ baccaratApplyOnce: e.target.checked })}
+                />
+                Chỉ áp dụng cho <b>1 ván Baccarat tiếp theo</b> (sau đó tự quay về Ngẫu nhiên)
+              </label>
+            </div>
+          </div>
+
+          <div className="panel-card">
+            <h2>Các ván Baccarat gần nhất ({baccaratRounds.length})</h2>
+            <div className="table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>Mã ván</th>
+                    <th>Người chơi</th>
+                    <th>Điểm P / B</th>
+                    <th>Kết quả</th>
+                    <th>Chế độ</th>
+                    <th>Cược / Trả</th>
+                    <th>Thời gian</th>
+                    <th>Xóa</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {baccaratRounds.length === 0 ? (
+                    <tr>
+                      <td colSpan={8} style={{ color: 'var(--muted)' }}>
+                        Chưa có ván Baccarat nào.
+                      </td>
+                    </tr>
+                  ) : (
+                    baccaratRounds.map((r) => (
+                      <tr key={r.id}>
+                        <td>#{r.id.slice(-6).toUpperCase()}</td>
+                        <td>{r.playerUsername || '—'}</td>
+                        <td>
+                          P: {r.playerScore} · B: {r.bankerScore}
+                        </td>
+                        <td>
+                          <span
+                            className={`badge ${
+                              r.result === 'BANKER'
+                                ? 'tai'
+                                : r.result === 'PLAYER'
+                                  ? 'xiu'
+                                  : 'active'
+                            }`}
+                          >
+                            {r.result}
+                          </span>
+                        </td>
+                        <td>
+                          <span className={`badge ${(r.mode || 'RANDOM').toLowerCase()}`}>
+                            {r.mode || 'RANDOM'}
+                          </span>
+                        </td>
+                        <td>
+                          {r.betAmount > 0
+                            ? `${r.betSide} ${money(r.betAmount)} → ${money(r.payout)}`
+                            : 'Chỉ xem'}
+                        </td>
+                        <td>{fmtTime(r.createdAt)}</td>
+                        <td>
+                          <button
+                            className="mini-btn danger"
+                            onClick={() => deleteBaccaratRound(r.id)}
+                          >
+                            Xóa
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
 

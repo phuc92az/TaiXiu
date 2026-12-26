@@ -75,6 +75,10 @@ const CHIPS = [
   { value: 5000, label: '5K' },
   { value: 10000, label: '10K' },
   { value: 50000, label: '50K' },
+  {value: 100000, label: '100K' },
+  {value: 500000, label: '500K' }
+
+
 ];
 
 function PlayingCard({ card, flipped }) {

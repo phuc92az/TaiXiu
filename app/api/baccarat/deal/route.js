@@ -4,6 +4,7 @@ import { connectDB } from '@/lib/mongodb';
 import { getSessionUser } from '@/lib/auth';
 import Player from '@/models/Player';
 import BaccaratRound from '@/models/BaccaratRound';
+import GameConfig from '@/models/GameConfig';
 
 export const runtime = 'nodejs';
 
@@ -85,6 +86,29 @@ function playBaccaratHand() {
   return { playerCards, bankerCards, playerScore: pScore, bankerScore: bScore, result };
 }
 
+function playForcedBaccaratHand(targetResult) {
+  for (let i = 0; i < 500; i++) {
+    const candidate = playBaccaratHand();
+    if (candidate.result === targetResult) return candidate;
+  }
+  if (targetResult === 'TIE') {
+    return {
+      playerCards: [
+        { rank: '9', suit: '♠', points: 9 },
+        { rank: '10', suit: '♥', points: 0 },
+      ],
+      bankerCards: [
+        { rank: '9', suit: '♦', points: 9 },
+        { rank: 'K', suit: '♣', points: 0 },
+      ],
+      playerScore: 9,
+      bankerScore: 9,
+      result: 'TIE',
+    };
+  }
+  return playBaccaratHand();
+}
+
 export async function POST(request) {
   try {
     const session = await getSessionUser();
@@ -127,7 +151,35 @@ export async function POST(request) {
       );
     }
 
-    const hand = playBaccaratHand();
+    let config = await GameConfig.findOne({ key: 'GLOBAL' });
+    if (!config) {
+      config = await GameConfig.create({ key: 'GLOBAL' });
+    }
+
+    let hand;
+    let roundMode = 'RANDOM';
+    let interventionUsed = false;
+
+    if (config.baccaratOutcomeType === 'FORCE_PLAYER') {
+      hand = playForcedBaccaratHand('PLAYER');
+      roundMode = 'INTERVENED';
+      interventionUsed = true;
+    } else if (config.baccaratOutcomeType === 'FORCE_BANKER') {
+      hand = playForcedBaccaratHand('BANKER');
+      roundMode = 'INTERVENED';
+      interventionUsed = true;
+    } else if (config.baccaratOutcomeType === 'FORCE_TIE') {
+      hand = playForcedBaccaratHand('TIE');
+      roundMode = 'INTERVENED';
+      interventionUsed = true;
+    } else {
+      hand = playBaccaratHand();
+    }
+
+    if (interventionUsed && config.baccaratApplyOnce) {
+      config.baccaratOutcomeType = 'RANDOM';
+      await config.save();
+    }
 
     let payout = 0;
     if (betAmount > 0 && betSide) {
@@ -150,6 +202,7 @@ export async function POST(request) {
 
     const round = await BaccaratRound.create({
       ...hand,
+      mode: roundMode,
       playerUsername: player.username,
       betSide,
       betAmount,

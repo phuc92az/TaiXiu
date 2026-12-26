@@ -16,6 +16,7 @@ const BaccaratRoundSchema = new mongoose.Schema(
     playerScore: { type: Number, required: true },
     bankerScore: { type: Number, required: true },
     result: { type: String, enum: ['PLAYER', 'BANKER', 'TIE'], required: true },
+    mode: { type: String, enum: ['RANDOM', 'INTERVENED'], default: 'RANDOM' },
     playerUsername: { type: String, default: null },
     betSide: { type: String, enum: ['PLAYER', 'BANKER', 'TIE', null], default: null },
     betAmount: { type: Number, default: 0 },

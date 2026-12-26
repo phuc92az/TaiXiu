@@ -70,7 +70,26 @@ export async function PATCH(request) {
 
     if (typeof body.applyOnce === 'boolean') {
       config.applyOnce = body.applyOnce;
-      logParts.push(body.applyOnce ? 'Áp dụng 1 phiên' : 'Áp dụng liên tục');
+      logParts.push(body.applyOnce ? 'Tài Xỉu: Áp dụng 1 phiên' : 'Tài Xỉu: Áp dụng liên tục');
+    }
+
+    const validBaccaratTypes = ['RANDOM', 'FORCE_PLAYER', 'FORCE_BANKER', 'FORCE_TIE'];
+    if (validBaccaratTypes.includes(body.baccaratOutcomeType)) {
+      config.baccaratOutcomeType = body.baccaratOutcomeType;
+      const bacLabels = {
+        RANDOM: 'Baccarat: Ngẫu nhiên (Tắt can thiệp)',
+        FORCE_PLAYER: 'Baccarat: Can thiệp ép PLAYER thắng',
+        FORCE_BANKER: 'Baccarat: Can thiệp ép BANKER thắng',
+        FORCE_TIE: 'Baccarat: Can thiệp ép TIE (Hòa)',
+      };
+      logParts.push(bacLabels[body.baccaratOutcomeType]);
+    }
+
+    if (typeof body.baccaratApplyOnce === 'boolean') {
+      config.baccaratApplyOnce = body.baccaratApplyOnce;
+      logParts.push(
+        body.baccaratApplyOnce ? 'Baccarat: Áp dụng 1 phiên' : 'Baccarat: Áp dụng liên tục'
+      );
     }
 
     if (typeof body.testMode === 'boolean') {
