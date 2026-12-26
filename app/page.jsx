@@ -528,6 +528,15 @@ export default function Home() {
         </div>
       </header>
 
+      <nav className="game-menu" aria-label="Menu trò chơi">
+        <Link href="/" className="game-menu-item active">
+          🎲 TÀI XỈU
+        </Link>
+        <Link href="/baccarat" className="game-menu-item">
+          🃏 BACCARAT
+        </Link>
+      </nav>
+
       {/* Main Metallic Bronze-Gold Tai Xiu Board */}
       <section className="tx-board-wrap">
         <div className="tx-crest">
